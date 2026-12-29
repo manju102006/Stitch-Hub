@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/css/components.css">
   <link rel="stylesheet" href="/css/portal.css">
   <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/profile-design-system.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
@@ -29,14 +30,14 @@
         <strong>Customer portal</strong>
         <div class="portal-user"><div class="portal-avatar"><i data-lucide="user"></i></div><strong data-profile-name>Loading...</strong></div>
       </header>
-      <div class="portal-content">
+      <div class="portal-content profile-page customer-profile-page">
         <div class="section-heading">
           <div><span class="eyebrow">Account settings</span><h1>My Profile</h1></div>
           <button class="btn btn-primary" id="editCustomerProfile" type="button" disabled><i data-lucide="pencil"></i>Edit Profile</button>
         </div>
         <p class="customer-profile-status" id="customerProfileStatus" role="status" aria-live="polite">Loading your profile...</p>
-        <article class="portal-panel customer-profile-view" id="customerProfileView" hidden>
-          <div class="customer-profile-summary">
+        <article class="portal-panel customer-profile-view profile-surface" id="customerProfileView" hidden>
+          <div class="customer-profile-summary profile-page-hero">
             <img class="customer-profile-photo" id="customerProfilePhoto" alt="Customer profile photo">
             <div><span class="eyebrow">Personal information</span><h2 id="customerProfileName"></h2><p id="customerProfileEmail"></p></div>
           </div>
@@ -50,7 +51,7 @@
             <div><dt>Role</dt><dd id="customerProfileRole"></dd></div>
           </dl>
         </article>
-        <form class="portal-panel customer-profile-form" id="customerProfileForm" hidden>
+        <form class="portal-panel customer-profile-form profile-surface" id="customerProfileForm" hidden>
           <div class="tailor-profile-form-heading">
             <div><span class="eyebrow">Account settings</span><h2>Edit Profile</h2></div>
             <img class="tailor-profile-photo-preview" id="customerProfilePhotoPreview" alt="Profile photo preview">
@@ -71,7 +72,7 @@
             <button class="btn btn-secondary" id="cancelCustomerProfileEdit" type="button">Cancel</button>
           </div>
         </form>
-        <section class="portal-panel customer-measurements-panel">
+        <section class="portal-panel customer-measurements-panel profile-surface">
           <div class="customer-measurements-heading"><div><span class="eyebrow">Saved measurement profiles</span><h2>My 3D Measurements</h2></div><a class="btn btn-secondary" href="/customer/measurements.html">Manage measurements <i data-lucide="arrow-right"></i></a></div>
           <div class="customer-measurement-summary-grid" id="customerMeasurementProfiles"><div class="skeleton" style="height:100px"></div></div>
         </section>

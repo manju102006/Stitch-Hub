@@ -4,6 +4,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
@@ -13,6 +14,11 @@ import {
   where
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { escapeHtml, showToast, setButtonLoading } from "./utils.js";
+import {
+  renderBookingDetails,
+  showBookingDetailsDialog,
+} from "./booking-details-ui.js";
+import { bindBookingAvatarButtons } from "./booking-avatar-viewer.js";
 import { payQuotationAdvance, payBookingBalance, requestBalancePayment } from "./payment-checkout.js";
 import { paymentApiBaseUrl } from "./payment-api-config.js";
 import {
@@ -34,7 +40,6 @@ export const stages = [
   "Completed",
   "Delivered"
 ];
-let activeAvatarViewer = null;
 
 function isSuccessfulPaymentAttempt(attempt) {
   return attempt?.paymentStatus === "Paid" || attempt?.status === "success";
@@ -64,7 +69,7 @@ export function initCustomerBookings(options = {}) {
         query(collection(db, "bookings"), where("customerId", "==", user.uid), orderBy("createdAt", "desc")),
         (snapshot) => {
           customerBookings = snapshot.docs.map((bookingDoc) => ({ id: bookingDoc.id, ...bookingDoc.data() }));
-          renderCustomerBookings(customerBookings, referenceImages, bookingLimit);
+          renderCustomerBookings(customerBookings, referenceImages, bookingLimit, user.uid);
         },
         (error) => renderBookingError("customer-bookings", error)
       );
@@ -72,7 +77,7 @@ export function initCustomerBookings(options = {}) {
         query(collection(db, "bookingImages"), where("customerId", "==", user.uid)),
         (snapshot) => {
           referenceImages = new Map(snapshot.docs.map((imageDoc) => [imageDoc.data().bookingId, imageDoc.data()]));
-          renderCustomerBookings(customerBookings, referenceImages, bookingLimit);
+          renderCustomerBookings(customerBookings, referenceImages, bookingLimit, user.uid);
         },
         (error) => renderBookingError("customer-bookings", error)
       );
@@ -91,7 +96,7 @@ export function initCustomerBookings(options = {}) {
   });
 }
 
-function renderCustomerBookings(bookings, referenceImages, bookingLimit = null) {
+function renderCustomerBookings(bookings, referenceImages, bookingLimit = null, customerId = "") {
   const container = document.querySelector("#customer-bookings");
   if (!container) return;
   setMetric("stat-bookings", bookings.length);
@@ -104,7 +109,56 @@ function renderCustomerBookings(bookings, referenceImages, bookingLimit = null) 
     return;
   }
   const visibleBookings = bookingLimit ? bookings.slice(0, bookingLimit) : bookings;
-  container.innerHTML = visibleBookings.map((booking) => customerBookingCard(booking, referenceImages)).join("");
+  container.innerHTML = visibleBookings.map((booking) => customerBookingCard(booking)).join("");
+  container.querySelectorAll("[data-view-customer-booking]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const booking = visibleBookings.find((item) => item.id === button.dataset.viewCustomerBooking);
+      if (!booking) return;
+      try {
+        const [designResult, fabricResult] = await Promise.allSettled([
+          loadBookingDesignImage(booking),
+          loadBookingFabricTracking(booking, "customer", customerId),
+        ]);
+        const designImage = designResult.status === "fulfilled" ? designResult.value : null;
+        const fabricTracking = fabricResult.status === "fulfilled" ? fabricResult.value : null;
+        if (designResult.status === "rejected") {
+          console.error(`Could not load the selected design for booking ${booking.id}:`, designResult.reason);
+          showToast("The selected design preview could not be loaded.", "error");
+        }
+        if (fabricResult.status === "rejected") {
+          console.error(`Could not load fabric tracking for booking ${booking.id}:`, fabricResult.reason);
+          showToast("Fabric tracking details could not be loaded.", "error");
+        }
+        const extraMarkup = `${quotationPanel(booking, "customer")}
+          ${balanceCustomerPanel(booking)}
+          <section class="booking-detail-section"><h3>Order progress</h3><p>${escapeHtml(booking.stage || "Booking Confirmed")}</p><a class="btn btn-secondary" href="/customer/booking-details.html?id=${encodeURIComponent(booking.id)}">Track order</a></section>`;
+        const dialog = showBookingDetailsDialog(
+          container.parentElement,
+          booking.id,
+          booking.dressType || "Custom garment",
+          renderBookingDetails(booking, {
+            referenceImage: referenceImages.get(booking.id),
+            designImage,
+            fabricTracking,
+            extraMarkup,
+          }),
+        );
+        bindBookingAvatarButtons(dialog, [booking]);
+        dialog.querySelectorAll("[data-quotation-response]").forEach((action) => {
+          action.addEventListener("click", () => respondToQuotation(action));
+        });
+        dialog.querySelectorAll("[data-pay-quotation]").forEach((action) => {
+          action.addEventListener("click", () => payQuotationAdvance(action));
+        });
+        dialog.querySelectorAll("[data-pay-balance]").forEach((action) => {
+          action.addEventListener("click", () => payBookingBalance(action));
+        });
+      } catch (error) {
+        console.error(`Could not load details for booking ${booking.id}:`, error);
+        showToast(error.message || "Booking details could not be loaded.", "error");
+      }
+    });
+  });
   container.querySelectorAll("[data-cancel-booking]").forEach((button) => {
     button.addEventListener("click", () => cancelCustomerBooking(button.dataset.cancelBooking));
   });
@@ -120,26 +174,39 @@ function renderCustomerBookings(bookings, referenceImages, bookingLimit = null) 
   if (window.lucide) window.lucide.createIcons();
 }
 
-function customerBookingCard(booking, referenceImages) {
+function customerBookingCard(booking) {
   const status = booking.status || "Booking Received";
-  const stage = booking.stage || "Booking Confirmed";
   return `<article class="booking-card" data-customer-booking data-status="${escapeHtml(status)}" data-quotation-status="${escapeHtml(booking.quotationStatus || "")}" data-payment-status="${escapeHtml(booking.paymentStatus || "")}">
     <div class="booking-card-header"><div><span class="booking-id">${escapeHtml(booking.id)}</span><h3>${escapeHtml(booking.dressType || "Custom garment")}</h3></div><span class="booking-status ${statusClass(status)}">${escapeHtml(status)}</span></div>
-    <dl class="booking-details">
+    <dl class="booking-details booking-summary-details">
+      <div><dt>Customer</dt><dd>${escapeHtml(booking.customerDetails?.fullName || "You")}</dd></div>
       <div><dt>Boutique</dt><dd>${escapeHtml(booking.tailorName || "Assigned tailor")}</dd></div>
       <div><dt>Booking date</dt><dd>${formatDate(booking.createdAt)}</dd></div>
       <div><dt>Delivery date</dt><dd>${escapeHtml(booking.expectedDeliveryDate || "Not set")}</dd></div>
-      <div><dt>Progress</dt><dd>${escapeHtml(stage)}</dd></div>
+      <div><dt>Order amount</dt><dd>${Number.isFinite(booking.totalAmount) ? formatQuotationCurrency(booking.totalAmount) : "Not quoted"}</dd></div>
+      <div><dt>Payment</dt><dd>${escapeHtml(booking.paymentStatus || "Not due")}</dd></div>
     </dl>
-    ${garmentRequestDetails(booking, referenceImages)}
-    ${fabricArrangementPanel(booking, "customer")}
-    ${snapshotRows(booking.measurementSnapshot)}
-    ${quotationPanel(booking, "customer")}
-    ${balanceCustomerPanel(booking)}
-    <a class="btn btn-secondary" href="/customer/booking-details.html?id=${encodeURIComponent(booking.id)}"><i data-lucide="calendar-days"></i>View details</a>
+    <div class="booking-card-actions"><button class="btn btn-secondary" type="button" data-view-customer-booking="${escapeHtml(booking.id)}"><i data-lucide="eye"></i>View details</button>
     <a class="btn btn-secondary" href="/messages.html?bookingId=${encodeURIComponent(booking.id)}"><i data-lucide="message-circle"></i>Chat with tailor</a>
-    ${status === "Booking Received" ? `<button class="btn btn-secondary" type="button" data-cancel-booking="${escapeHtml(booking.id)}">Cancel booking</button>` : ""}
+    ${status === "Booking Received" ? `<button class="btn btn-secondary" type="button" data-cancel-booking="${escapeHtml(booking.id)}">Cancel booking</button>` : ""}</div>
   </article>`;
+}
+
+async function loadBookingDesignImage(booking) {
+  const imageId = booking.selectedDesign?.imageDocumentId;
+  if (!imageId) return null;
+  const snapshot = await getDoc(doc(db, "designImages", imageId));
+  return snapshot.exists() ? snapshot.data() : null;
+}
+
+async function loadBookingFabricTracking(booking, role, userId) {
+  const ownershipField = role === "customer" ? "customerId" : "tailorId";
+  const snapshot = await getDocs(query(
+    collection(db, "fabricTracking"),
+    where("bookingId", "==", booking.id),
+    where(ownershipField, "==", userId),
+  ));
+  return snapshot.docs[0]?.data() || null;
 }
 
 function balanceCustomerPanel(booking) {
@@ -194,11 +261,6 @@ export function initTailorBookings(options = {}) {
   let tailorBookings = [];
   let referenceImages = new Map();
   let paymentAttempts = [];
-  document.querySelector("[data-close-avatar]")?.addEventListener("click", closeTailorAvatar);
-  document.querySelector("#tailorAvatarDialog")?.addEventListener("close", closeTailorAvatar);
-  document.querySelectorAll("[data-tailor-avatar-view]").forEach((button) => {
-    button.addEventListener("click", () => activeAvatarViewer?.setView(button.dataset.tailorAvatarView));
-  });
   document.querySelector("[data-close-quotation]")?.addEventListener("click", closeTailorQuotation);
   document.querySelector("#tailorQuotationDialog")?.addEventListener("close", closeTailorQuotation);
   document.querySelector("#tailorQuotationForm")?.addEventListener("input", updateQuotationTotals);
@@ -327,17 +389,25 @@ async function renderTailorBookings(bookings, referenceImages, paymentAttempts, 
     latestTailorPaymentAttempt(paymentAttempts, booking.id, "balance"),
   )));
   container.innerHTML = rendered.join("");
+  bindBookingAvatarButtons(container, visibleBookings);
+  container.querySelectorAll("[data-view-tailor-booking]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const booking = visibleBookings.find((item) => item.id === button.dataset.viewTailorBooking);
+      if (!booking) return;
+      await openTailorBookingDetails(
+        container.parentElement,
+        booking,
+        referenceImages.get(booking.id),
+        latestTailorPaymentAttempt(paymentAttempts, booking.id),
+        latestTailorPaymentAttempt(paymentAttempts, booking.id, "balance"),
+      );
+    });
+  });
   container.querySelectorAll("[data-tailor-action]").forEach((button) => {
     button.addEventListener("click", () => tailorAction(button));
   });
   container.querySelectorAll("[data-fabric-action]").forEach((button) => {
     button.addEventListener("click", () => tailorFabricAction(button));
-  });
-  container.querySelectorAll("[data-avatar-booking]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const booking = visibleBookings.find((item) => item.id === button.dataset.avatarBooking);
-      if (booking) openTailorAvatar(booking);
-    });
   });
   container.querySelectorAll("[data-open-quotation]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -372,6 +442,22 @@ function canManageTailorQuotation(booking) {
     );
 }
 async function tailorBookingCard(booking, referenceImages, paymentAttempt, options = {}, balancePaymentAttempt = null) {
+  if (options.mode !== "details") {
+    const status = booking.status || "Booking Received";
+    return `<article class="booking-card" data-tailor-booking data-status="${escapeHtml(status)}">
+      <div class="booking-card-header"><div><span class="booking-id">${escapeHtml(booking.id)}</span><h3>${escapeHtml(booking.dressType || "Custom garment")}</h3></div><span class="booking-status ${statusClass(status)}">${escapeHtml(status)}</span></div>
+      <dl class="booking-details booking-summary-details">
+        <div><dt>Customer</dt><dd>${escapeHtml(booking.customerDetails?.fullName || "Customer")}</dd></div>
+        <div><dt>Boutique</dt><dd>${escapeHtml(booking.tailorName || "Your boutique")}</dd></div>
+        <div><dt>Booking date</dt><dd>${formatDate(booking.createdAt)}</dd></div>
+        <div><dt>Delivery date</dt><dd>${escapeHtml(booking.expectedDeliveryDate || "Not set")}</dd></div>
+        <div><dt>Order amount</dt><dd>${Number.isFinite(booking.totalAmount) ? formatQuotationCurrency(booking.totalAmount) : "Not quoted"}</dd></div>
+        <div><dt>Payment</dt><dd>${escapeHtml(booking.paymentStatus || "Not due")}</dd></div>
+      </dl>
+      <div class="booking-card-actions"><button class="btn btn-secondary" type="button" data-view-tailor-booking="${escapeHtml(booking.id)}"><i data-lucide="eye"></i>View details</button>
+      <a class="btn btn-secondary" href="/messages.html?bookingId=${encodeURIComponent(booking.id)}"><i data-lucide="message-circle"></i>Chat with customer</a></div>
+    </article>`;
+  }
   const customer = booking.customerDetails || {};
   const customerAddress = [customer.address, customer.city, customer.state, customer.pincode]
     .filter(Boolean)
@@ -400,7 +486,6 @@ async function tailorBookingCard(booking, referenceImages, paymentAttempt, optio
     ${booking.deliveryAcceptanceStatus ? `<section class="booking-request-panel"><h4>Delivery confirmation</h4><dl class="booking-details"><div><dt>Acceptance status</dt><dd>${escapeHtml(deliveryAcceptanceLabel || booking.deliveryAcceptanceStatus)}</dd></div><div><dt>Delivered at</dt><dd>${escapeHtml(booking.deliveredAt ? formatDate(booking.deliveredAt) : "—")}</dd></div><div><dt>Payout status</dt><dd>${escapeHtml(booking.payoutStatus || "Awaiting settlement eligibility")}</dd></div></dl></section>` : ""}
     ${fabricArrangementPanel(booking, "tailor")}
     ${snapshotRows(booking.measurementSnapshot)}
-    ${booking.measurementSnapshot?.avatarParameters ? `<button class="btn btn-secondary" type="button" data-avatar-booking="${escapeHtml(booking.id)}">View 3D avatar</button>` : ""}
     ${status === "Booking Received" ? `<div class="booking-actions"><button class="btn btn-primary" type="button" data-tailor-action="accept" data-booking-id="${escapeHtml(booking.id)}">Accept</button><button class="btn btn-secondary" type="button" data-tailor-action="reject" data-booking-id="${escapeHtml(booking.id)}">Reject</button></div>` : ""}
     ${quotationPanel(booking, "tailor")}
     ${tailorPaymentPanel(booking, paymentAttempt)}
@@ -423,6 +508,86 @@ async function tailorBookingCard(booking, referenceImages, paymentAttempt, optio
  }
     ${canUpdateProgress ? `<div class="booking-status-controls"><label>Stitching stage<select data-stage>${stages.map((stageOption) => `<option ${stageOption === (booking.stage || "Booking Confirmed") ? "selected" : ""}>${stageOption}</option>`).join("")}</select></label><label>Progress notes<input data-progress value="${escapeHtml(booking.progressNotes || "")}" maxlength="500"></label><button class="btn btn-secondary" type="button" data-tailor-action="update" data-booking-id="${escapeHtml(booking.id)}">Update progress</button></div>` : ""}
   </article>`;
+}
+
+async function openTailorBookingDetails(host, booking, referenceImage, paymentAttempt, balancePaymentAttempt) {
+  let designImage = null;
+  let fabricTracking = null;
+  let settlement = null;
+  let payoutHistory = [];
+  try {
+    designImage = await loadBookingDesignImage(booking);
+  } catch (error) {
+    console.error(`Could not load the selected design for booking ${booking.id}:`, error);
+    showToast("The selected design preview could not be loaded.", "error");
+  }
+  try {
+    fabricTracking = await loadBookingFabricTracking(booking, "tailor", auth.currentUser?.uid || "");
+  } catch (error) {
+    console.error(`Could not load fabric tracking for booking ${booking.id}:`, error);
+    showToast("Fabric tracking details could not be loaded.", "error");
+  }
+  try {
+    const acceptance = String(booking.deliveryAcceptanceStatus || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[\s_-]/g, "");
+    if (["accepted", "autoaccepted"].includes(acceptance)) {
+      const settlementSnapshot = await getDoc(doc(db, "tailorSettlements", booking.id));
+      if (settlementSnapshot.exists()) {
+        settlement = settlementSnapshot.data();
+        const historySnapshot = await getDocs(
+          collection(db, "tailorSettlements", booking.id, "payoutHistory"),
+        );
+        payoutHistory = historySnapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }));
+      }
+    }
+  } catch (error) {
+    console.error(`Could not load payout details for booking ${booking.id}:`, error);
+    showToast("Payout details could not be loaded.", "error");
+  }
+
+  const customer = booking.customerDetails || {};
+  const extraMarkup = `
+    ${booking.deliveryAcceptanceStatus ? `<section class="booking-detail-section"><h3>Delivery confirmation</h3><p>${escapeHtml(booking.deliveryAcceptanceStatus)}${booking.deliveredAt ? ` · ${formatDate(booking.deliveredAt)}` : ""}</p></section>` : ""}
+    ${fabricArrangementPanel(booking, "tailor", true)}
+    ${booking.status === "Booking Received" ? `<div class="booking-card-actions"><button class="btn btn-primary" type="button" data-tailor-action="accept" data-booking-id="${escapeHtml(booking.id)}">Accept booking</button><button class="btn btn-secondary" type="button" data-tailor-action="reject" data-booking-id="${escapeHtml(booking.id)}">Reject</button></div>` : ""}
+    ${canManageTailorQuotation(booking) ? `<button class="btn btn-primary" type="button" data-open-quotation data-booking-id="${escapeHtml(booking.id)}">${booking.quotationStatus === "Sent" ? "Edit quotation" : "Create quotation"}</button>` : ""}
+    ${quotationPanel(booking, "tailor")}
+    ${tailorPaymentPanel(booking, paymentAttempt)}
+    ${tailorBalanceRequestMarkup(booking, balancePaymentAttempt || paymentAttempt)}
+    ${canUpdateTailorProgress(booking) ? `<section class="booking-detail-section"><h3>Stitching progress</h3><div class="booking-status-controls"><label>Stitching stage<select data-stage>${stages.map((stageOption) => `<option ${stageOption === (booking.stage || "Booking Confirmed") ? "selected" : ""}>${stageOption}</option>`).join("")}</select></label><label>Progress notes<input data-progress value="${escapeHtml(booking.progressNotes || "")}" maxlength="500"></label><button class="btn btn-secondary" type="button" data-tailor-action="update" data-booking-id="${escapeHtml(booking.id)}">Update progress</button></div></section>` : ""}
+    <section class="booking-detail-section"><h3>Contact</h3><a class="btn btn-secondary" href="/messages.html?bookingId=${encodeURIComponent(booking.id)}">Chat with customer</a></section>`;
+  const dialog = showBookingDetailsDialog(
+    host,
+    booking.id,
+    booking.dressType || "Custom garment",
+    renderBookingDetails(booking, {
+      customer,
+      tailor: { shopName: booking.tailorName || "Your boutique" },
+      referenceImage,
+      designImage,
+      fabricTracking,
+      settlement,
+      payoutHistory,
+      extraMarkup,
+    }),
+  );
+  bindBookingAvatarButtons(dialog, [booking]);
+  dialog.querySelectorAll("[data-tailor-action]").forEach((button) => {
+    button.addEventListener("click", () => tailorAction(button));
+  });
+  dialog.querySelectorAll("[data-fabric-action]").forEach((button) => {
+    button.addEventListener("click", () => tailorFabricAction(button));
+  });
+  dialog.querySelectorAll("[data-open-quotation]").forEach((button) => {
+    button.addEventListener("click", () => openTailorQuotation(booking));
+  });
+}
+
+function canUpdateTailorProgress(booking) {
+  return !["Booking Received", "Rejected", "Cancelled"].includes(booking.status)
+    && !booking.deliveryAcceptanceStatus;
 }
 
 export function tailorPaymentPanel(booking, paymentAttempt = null) {
@@ -512,7 +677,7 @@ function tailorBalanceRequestMarkup(booking, paymentAttempt = null) {
 }
 
 
-function fabricArrangementPanel(booking, viewer) {
+function fabricArrangementPanel(booking, viewer, controlsOnly = false) {
   const arrangement = booking.fabricArrangement;
   if (!arrangement || typeof arrangement !== "object") return "";
   const status = arrangement.status || "Awaiting Handover";
@@ -540,14 +705,14 @@ function fabricArrangementPanel(booking, viewer) {
       ["Courier notes", arrangement.courierNotes]
     );
   }
-  const rows = details
+  const rows = controlsOnly ? "" : details
     .filter(([, value]) => value !== "")
     .map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(displayValue(value))}</dd></div>`)
     .join("");
   return `<section class="booking-request-panel fabric-handover-panel">
-    <h4>Fabric Arrangement</h4>
-    <dl class="booking-details booking-request-details">${rows}</dl>
-    ${arrangement.issueNotes ? `<p class="fabric-issue-note"><strong>Issue reported:</strong> ${escapeHtml(arrangement.issueNotes)}</p>` : ""}
+    <h4>${controlsOnly ? "Fabric handover actions" : "Fabric Arrangement"}</h4>
+    ${rows ? `<dl class="booking-details booking-request-details">${rows}</dl>` : ""}
+    ${!controlsOnly && arrangement.issueNotes ? `<p class="fabric-issue-note"><strong>Issue reported:</strong> ${escapeHtml(arrangement.issueNotes)}</p>` : ""}
     ${viewer === "tailor" ? tailorFabricControls(booking.id, arrangement) : ""}
   </section>`;
 }
@@ -580,7 +745,7 @@ function tailorFabricControls(bookingId, arrangement) {
 async function tailorFabricAction(button) {
   const bookingId = button.dataset.bookingId;
   const action = button.dataset.fabricAction;
-  const card = button.closest(".booking-card");
+  const card = button.closest(".booking-card, .booking-details-dialog");
   setButtonLoading(button, true, "Saving");
   try {
     const bookingSnapshot = await getDoc(doc(db, "bookings", bookingId));
@@ -642,34 +807,6 @@ async function tailorFabricAction(button) {
   }
 }
 
-async function openTailorAvatar(booking) {
-  const snapshot = booking.measurementSnapshot;
-  if (!snapshot?.avatarParameters) return;
-  const dialog = document.querySelector("#tailorAvatarDialog");
-  if (!dialog) return;
-  activeAvatarViewer?.destroy();
-  activeAvatarViewer = null;
-  document.querySelector("#tailorAvatarTitle").textContent =
-    `${snapshot.profileName || "Measurement"} · ${booking.dressType || "Booking"}`;
-  dialog.showModal();
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  try {
-    const { mountMeasurementAvatar } = await import("./avatar-3d.js");
-    activeAvatarViewer = mountMeasurementAvatar(
-      document.querySelector("#tailorAvatarCanvas"),
-      snapshot.avatarParameters
-    );
-  } catch (error) {
-    console.error("Could not display the 3D booking avatar:", error);
-    showToast("The 3D avatar could not be loaded. The saved measurement snapshot is still available.", "error");
-  }
-}
-
-function closeTailorAvatar() {
-  activeAvatarViewer?.destroy();
-  activeAvatarViewer = null;
-}
-
 async function tailorAction(button) {
   const bookingId = button.dataset.bookingId;
   const action = button.dataset.tailorAction;
@@ -692,7 +829,8 @@ async function tailorAction(button) {
       });
       showToast("Booking rejected.", "success");
     } else {
-      const card = button.closest(".booking-card");
+      const card = button.closest(".booking-card, .booking-details-dialog");
+      if (!card) throw new Error("The order progress controls are unavailable.");
       const stage = card.querySelector("[data-stage]").value;
       const progressNotes = card.querySelector("[data-progress]").value.trim();
       if (!stages.includes(stage)) throw new Error("Choose a valid order stage.");

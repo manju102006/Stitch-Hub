@@ -15,6 +15,7 @@ if (!admin.apps.length) {
 }
 
 const db = admin.firestore();
+const { createRoleAssistant } = require("./role-assistant");
 const razorpayWebhookSecret = defineSecret("RAZORPAY_WEBHOOK_SECRET");
 const successfulPaymentStatuses = new Set(["Advance Paid", "Paid"]);
 const quotationCharges = [
@@ -24,6 +25,8 @@ const quotationCharges = [
   ["deliveryCharges", "Delivery charges"]
 ];
 const maxCharge = 1000000000;
+
+exports.roleAssistant = createRoleAssistant(db);
 
 function notificationDocumentId(key, recipientUid) {
   return crypto.createHash("sha256")

@@ -1,5 +1,5 @@
 import { auth, db, isFirebaseConfigured } from "./firebase-config.js";
-import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { attachImageFallback, imageFallback, escapeHtml, showToast } from "./utils.js";
 import { loadApprovedSpecializations as loadApprovedSpecializationCategories } from "./specialization-selection.js";
@@ -223,6 +223,84 @@ export async function setupDiscoverTailors(options = {}) {
   if (!container) return;
   const form = document.querySelector("#tailor-filters");
   if (!isFirebaseConfigured || !db) return;
+  let signedInCustomerId = null;
+  let savedTailorIds = new Set();
+  let savedTailorsUnsubscribe = null;
+  const updateSavedTailorButtons = () => {
+    container.querySelectorAll("[data-save-tailor]").forEach((button) => {
+      const saved = savedTailorIds.has(button.dataset.saveTailor);
+      button.dataset.saved = String(saved);
+      button.textContent = saved ? "Remove saved tailor" : "Save tailor";
+      button.classList.toggle("btn-primary", !saved);
+      button.classList.toggle("btn-secondary", saved);
+      button.setAttribute("aria-pressed", String(saved));
+    });
+  };
+  const authUnsubscribe = onAuthStateChanged(auth, (user) => {
+    savedTailorsUnsubscribe?.();
+    savedTailorsUnsubscribe = null;
+    signedInCustomerId = user?.uid || null;
+    savedTailorIds = new Set();
+    updateSavedTailorButtons();
+    if (!user) return;
+    savedTailorsUnsubscribe = onSnapshot(
+      query(collection(db, "savedTailors"), where("customerId", "==", user.uid)),
+      (snapshot) => {
+        if (auth.currentUser?.uid !== user.uid) return;
+        savedTailorIds = new Set(snapshot.docs.map((entry) => entry.data().tailorId));
+        updateSavedTailorButtons();
+      },
+      (error) => {
+        console.error("Saved tailor status could not be loaded:", error);
+        showToast("Saved tailor status could not be loaded.", "error");
+      },
+    );
+  });
+  container.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-save-tailor]");
+    if (!button || button.disabled) return;
+    const user = auth?.currentUser;
+    if (!user) {
+      window.location.href = `/login.html?returnTo=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`;
+      return;
+    }
+    if (signedInCustomerId !== user.uid) {
+      showToast("Please wait for your account status to finish loading.", "error");
+      return;
+    }
+    button.disabled = true;
+    const tailorId = button.dataset.saveTailor;
+    const savedRef = doc(db, "savedTailors", `${user.uid}_${tailorId}`);
+    try {
+      const userSnapshot = await getDoc(doc(db, "users", user.uid));
+      if (!userSnapshot.exists() || userSnapshot.data().role !== "customer") {
+        throw new Error("Only customers can save tailors.");
+      }
+      if ((await getDoc(savedRef)).exists()) {
+        await deleteDoc(savedRef);
+        savedTailorIds.delete(tailorId);
+        showToast("Tailor removed from saved tailors.", "success");
+      } else {
+        await setDoc(savedRef, {
+          customerId: user.uid,
+          tailorId,
+          createdAt: serverTimestamp(),
+        });
+        savedTailorIds.add(tailorId);
+        showToast("Tailor saved.", "success");
+      }
+      updateSavedTailorButtons();
+    } catch (error) {
+      console.error("Saved tailor could not be updated:", error);
+      showToast(error.message || "Saved tailor could not be updated.", "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    authUnsubscribe();
+    savedTailorsUnsubscribe?.();
+  }, { once: true });
   let approvedSpecializations = [];
   // Load admin-approved active specializations.
   async function loadApprovedSpecializations() {
@@ -374,6 +452,12 @@ export async function setupDiscoverTailors(options = {}) {
                     style="width:100%;margin-top:12px">
                     View profile
                   </a>
+                  <button class="btn btn-primary" type="button"
+                    data-save-tailor="${escapeHtml(tailor.id)}"
+                    data-saved="false" aria-pressed="false"
+                    style="width:100%;margin-top:8px">
+                    Save tailor
+                  </button>
                 </div>
               </article>
             `;
@@ -381,6 +465,7 @@ export async function setupDiscoverTailors(options = {}) {
         );
 
         container.innerHTML = tailorCards.join("");
+        updateSavedTailorButtons();
       }
     } catch (error) {
       console.error(error);

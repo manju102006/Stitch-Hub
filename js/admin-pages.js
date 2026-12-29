@@ -5,14 +5,22 @@ import {
   getDoc,
   getDocs,
   deleteField,
+  query,
   setDoc,
   updateDoc,
   serverTimestamp,
+  where,
   writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { paymentApiBaseUrl } from "./payment-api-config.js";
 import { escapeHtml, formatCurrency, showToast } from "./utils.js";
+import { quotationPanel } from "./booking-portals.js";
 import { tailorPaymentDetails } from "./tailor-payment-details.mjs";
+import {
+  renderBookingDetails,
+  showBookingDetailsDialog,
+} from "./booking-details-ui.js";
+import { bindBookingAvatarButtons } from "./booking-avatar-viewer.js";
 
 export function initAdminPage(page) {
   document.addEventListener("portalready", () => {
@@ -564,7 +572,6 @@ async function loadBookingsData(mode) {
       <input id="adminRecordDate" type="date" aria-label="Filter by date">
     </div>
     <div id="adminRecordResults"></div>
-    <div id="adminRecordDetail" class="portal-page-card" hidden></div>
   `;
   const render = () => {
     const search = container().querySelector("#adminRecordSearch").value.trim().toLowerCase();
@@ -587,57 +594,123 @@ async function loadBookingsData(mode) {
       && (!tailorId || entry.tailorId === tailorId)
       && dateMatches(entry)
       && (!search || [entry.id, customerName(entry), tailorName(entry)].some((value) => String(value || "").toLowerCase().includes(search))));
-    container().querySelector("#adminRecordResults").innerHTML = filtered.length ? table(
-      ["Booking", "Customer", "Tailor", "Garment", "Status", "Stage", "Created", "Action"],
-      filtered.map((entry) => [
-        escapeHtml(entry.id),
-        escapeHtml(customerName(entry) || "—"),
-        escapeHtml(tailorName(entry) || "—"),
-        escapeHtml(entry.dressType || "—"),
-        escapeHtml(entry.status || "—"),
-        escapeHtml(entry.stage || "—"),
-        timeValue(entry.createdAt),
-        `<button class="btn btn-secondary" type="button" data-admin-record-detail="${escapeHtml(entry.id)}">View</button>`,
-      ]),
-    ) : `<div class="portal-page-empty">No ${mode === "orders" ? "orders" : "bookings"} match the selected filters.</div>`;
+    container().querySelector("#adminRecordResults").innerHTML = filtered.length
+      ? `<div class="booking-grid admin-booking-grid">${filtered.map((entry) => `
+        <article class="booking-card" data-admin-booking data-status="${escapeHtml(entry.status || "")}">
+          <div class="booking-card-header"><div><span class="booking-id">${escapeHtml(entry.id)}</span><h3>${escapeHtml(entry.dressType || "Custom garment")}</h3></div><span class="booking-status">${escapeHtml(entry.status || "Unknown")}</span></div>
+          <dl class="booking-details booking-summary-details">
+            <div><dt>Customer</dt><dd>${escapeHtml(customerName(entry) || "—")}</dd></div>
+            <div><dt>Tailor</dt><dd>${escapeHtml(tailorName(entry) || "—")}</dd></div>
+            <div><dt>Booking date</dt><dd>${timeValue(entry.createdAt)}</dd></div>
+            <div><dt>Delivery date</dt><dd>${escapeHtml(entry.expectedDeliveryDate || "Not set")}</dd></div>
+            <div><dt>Order amount</dt><dd>${Number.isFinite(entry.totalAmount) ? formatCurrency(entry.totalAmount) : "Not quoted"}</dd></div>
+            <div><dt>Payment</dt><dd>${escapeHtml(entry.paymentStatus || "Not due")}</dd></div>
+          </dl>
+          <div class="booking-card-actions"><button class="btn btn-secondary" type="button" data-admin-record-detail="${escapeHtml(entry.id)}">View details</button></div>
+        </article>`).join("")}</div>`
+      : `<div class="portal-page-empty">No ${mode === "orders" ? "orders" : "bookings"} match the selected filters.</div>`;
   };
   container().addEventListener("input", render);
   container().addEventListener("change", render);
-  container().onclick = (event) => {
+  const openAdminBookingDetails = async (booking) => {
+    const customerProfile = userMap.get(booking.customerId) || {};
+    const customer = {
+      ...booking.customerDetails,
+      ...Object.fromEntries(Object.entries(customerProfile).filter(([, value]) => value !== "" && value !== undefined && value !== null)),
+    };
+    const tailorProfile = tailorMap.get(booking.tailorId) || {};
+    const tailorOwner = userMap.get(booking.tailorId) || {};
+    const tailor = {
+      ...tailorProfile,
+      email: tailorProfile.email || tailorOwner.email,
+      phone: tailorProfile.phone || tailorOwner.phone,
+      fullName: tailorProfile.fullName || tailorProfile.ownerName || tailorOwner.fullName,
+    };
+    const dialog = showBookingDetailsDialog(
+      container(),
+      booking.id,
+      booking.dressType || "Custom garment",
+      renderBookingDetails(booking, {
+        customer,
+        tailor,
+        extraMarkup: quotationPanel(booking, "admin"),
+      }),
+    );
+    bindBookingAvatarButtons(dialog, [booking]);
+    const loadDocument = async (collectionName, documentId, label) => {
+      if (!documentId) return null;
+      try {
+        const snapshot = await getDoc(doc(db, collectionName, documentId));
+        return snapshot.exists() ? snapshot.data() : null;
+      } catch (error) {
+        console.error(`${label} could not be loaded for booking ${booking.id}:`, error);
+        showToast(`${label} could not be loaded.`, "error");
+        return null;
+      }
+    };
+    const [referenceImage, designImage, settlement, ledgerSnapshot, fabricSnapshot] = await Promise.all([
+      loadDocument("bookingImages", booking.id, "Reference image"),
+      loadDocument("designImages", booking.selectedDesign?.imageDocumentId, "Selected design preview"),
+      loadDocument("tailorSettlements", booking.id, "Payment details"),
+      getDocs(query(collection(db, "paymentLedger"), where("bookingId", "==", booking.id)))
+        .catch((error) => {
+          console.error(`Payment transactions could not be loaded for booking ${booking.id}:`, error);
+          showToast("Payment transaction history could not be loaded.", "error");
+          return null;
+        }),
+      getDocs(query(collection(db, "fabricTracking"), where("bookingId", "==", booking.id)))
+        .catch((error) => {
+          console.error(`Fabric tracking could not be loaded for booking ${booking.id}:`, error);
+          showToast("Fabric tracking details could not be loaded.", "error");
+          return null;
+        }),
+    ]);
+    const paymentLedger = ledgerSnapshot?.docs.map((entry) => ({ id: entry.id, ...entry.data() })) || [];
+    let payoutHistory = [...paymentLedger];
+    const fabricTracking = fabricSnapshot?.docs[0]?.data() || null;
+    if (settlement) {
+      try {
+        const historySnapshot = await getDocs(
+          collection(db, "tailorSettlements", booking.id, "payoutHistory"),
+        );
+        payoutHistory = [
+          ...payoutHistory,
+          ...historySnapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })),
+        ];
+      } catch (error) {
+        console.error(`Payment history could not be loaded for booking ${booking.id}:`, error);
+        showToast("Payment transaction history could not be loaded.", "error");
+      }
+    }
+    if (!dialog.open) return;
+    dialog.querySelector("[data-booking-details-content]").innerHTML = renderBookingDetails(
+      booking,
+      {
+        customer,
+        tailor,
+        referenceImage,
+        designImage,
+        fabricTracking,
+        settlement,
+        paymentLedger,
+        payoutHistory,
+        extraMarkup: quotationPanel(booking, "admin"),
+      },
+    );
+    bindBookingAvatarButtons(dialog, [booking]);
+    if (window.lucide) window.lucide.createIcons();
+  };
+  container().onclick = async (event) => {
     const button = event.target.closest("[data-admin-record-detail]");
     if (!button) return;
     const booking = records.find((entry) => entry.id === button.dataset.adminRecordDetail);
     if (!booking) return;
-    const detail = container().querySelector("#adminRecordDetail");
-    detail.hidden = false;
-    detail.innerHTML = `<h2>${escapeHtml(booking.dressType || "Booking")} · ${escapeHtml(booking.id)}</h2>
-      <dl>
-        <div><dt>Customer</dt><dd>${escapeHtml(userMap.get(booking.customerId)?.fullName || booking.customerDetails?.fullName || booking.customerName || "—")}</dd></div>
-        <div><dt>Customer UID</dt><dd>${escapeHtml(booking.customerId || "—")}</dd></div>
-        <div><dt>Tailor</dt><dd>${escapeHtml(tailorMap.get(booking.tailorId)?.shopName || booking.tailorName || "—")}</dd></div>
-        <div><dt>Tailor UID</dt><dd>${escapeHtml(booking.tailorId || "—")}</dd></div>
-        <div><dt>Status</dt><dd>${escapeHtml(booking.status || "—")}</dd></div>
-        <div><dt>Stage</dt><dd>${escapeHtml(booking.stage || "—")}</dd></div>
-        <div><dt>Requirements</dt><dd>${escapeHtml(booking.requirements || "—")}</dd></div>
-      </dl>`;
+    await openAdminBookingDetails(booking);
   };
   render();
   if (selectedBookingId) {
     const selectedBooking = records.find((entry) => entry.id === selectedBookingId);
-    if (selectedBooking) {
-      const detail = container().querySelector("#adminRecordDetail");
-      detail.hidden = false;
-      detail.innerHTML = `<h2>${escapeHtml(selectedBooking.dressType || "Booking")} · ${escapeHtml(selectedBooking.id)}</h2>
-        <dl>
-          <div><dt>Customer</dt><dd>${escapeHtml(userMap.get(selectedBooking.customerId)?.fullName || selectedBooking.customerDetails?.fullName || selectedBooking.customerName || "—")}</dd></div>
-          <div><dt>Customer UID</dt><dd>${escapeHtml(selectedBooking.customerId || "—")}</dd></div>
-          <div><dt>Tailor</dt><dd>${escapeHtml(tailorMap.get(selectedBooking.tailorId)?.shopName || selectedBooking.tailorName || "—")}</dd></div>
-          <div><dt>Tailor UID</dt><dd>${escapeHtml(selectedBooking.tailorId || "—")}</dd></div>
-          <div><dt>Status</dt><dd>${escapeHtml(selectedBooking.status || "—")}</dd></div>
-          <div><dt>Stage</dt><dd>${escapeHtml(selectedBooking.stage || "—")}</dd></div>
-          <div><dt>Requirements</dt><dd>${escapeHtml(selectedBooking.requirements || selectedBooking.additionalRequirements || "—")}</dd></div>
-        </dl>`;
-    }
+    if (selectedBooking) void openAdminBookingDetails(selectedBooking);
   }
   setStatus(selectedCustomerId
     ? `${records.length} booking record(s) for selected customer.`

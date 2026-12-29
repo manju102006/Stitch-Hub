@@ -31,6 +31,7 @@ const revisedQuotationNotificationId = `${testId}-revised-quotation-notification
 const forgedBookingDetailsId = `${testId}-forged-booking-details`;
 const forgedDesignBookingId = `${testId}-forged-design-booking`;
 const designId = `${testId}-design`;
+const favouriteId = `${customerUid}_${designId}`;
 const profilePhotoId = `${testId}-profile-photo`;
 const privateDocumentId = `${testId}-private-document`;
 const oldVerificationFileId = `${testId}-old-verification-file`;
@@ -232,7 +233,7 @@ async function runQuery(idToken, collectionId, field, value) {
       fieldFilter: {
         field: { fieldPath: field },
         op: "EQUAL",
-        value: { stringValue: value }
+        value: firestoreValue(value)
       }
     };
   }
@@ -1144,6 +1145,12 @@ async function testBookingCustomerDetails(customerToken, otherCustomerToken, tai
     publicDesignRead.status,
     200,
     "Customers must be able to read public design documents.",
+  );
+  const publicDesignQuery = await runQuery(customerToken, "designs", "public", true);
+  assert.equal(publicDesignQuery.status, 200, "Customers may query published designs for the gallery.");
+  assert.ok(
+    (await publicDesignQuery.json()).some((row) => row.document?.name.endsWith(`/${designId}`)),
+    "The gallery query must include published designs.",
   );
   const created = await commitWrites(customerToken, [
     createBookingWrite(bookingDetailsId, customerDetails, selectedDesign)
@@ -2162,6 +2169,16 @@ async function testNewPortalPageRules(adminToken, customerToken, otherCustomerTo
   ]);
   assert.equal(unrelatedTailorQuotation.status, 403, "A different tailor may not create a quotation for this booking.");
 
+  assert.equal(
+    (await getDocument(customerToken, "savedTailors", savedTailorId)).status,
+    404,
+    "Customers may check their own deterministic saved-tailor document before it exists.",
+  );
+  assert.equal(
+    (await getDocument(otherCustomerToken, "savedTailors", savedTailorId)).status,
+    403,
+    "A different customer may not probe another customer's saved-tailor document.",
+  );
   const savedTailorCreate = await commitWrites(customerToken, [
     createDocumentWrite("savedTailors", savedTailorId, {
       customerId: customerUid,
@@ -2169,6 +2186,14 @@ async function testNewPortalPageRules(adminToken, customerToken, otherCustomerTo
     }, ["createdAt"]),
   ]);
   assert.equal(savedTailorCreate.status, 200, "Customers may save approved tailors.");
+  assert.equal((await getDocument(customerToken, "savedTailors", savedTailorId)).status, 200);
+  const tailorSavedTailorCreate = await commitWrites(tailorToken, [
+    createDocumentWrite("savedTailors", `${tailorUid}_${tailorUid}`, {
+      customerId: tailorUid,
+      tailorId: tailorUid,
+    }, ["createdAt"]),
+  ]);
+  assert.equal(tailorSavedTailorCreate.status, 403, "Tailor accounts may not create customer saved-tailor records.");
 
   const privateSavedTailorRead = await getDocument(
     otherCustomerToken,
@@ -2176,6 +2201,83 @@ async function testNewPortalPageRules(adminToken, customerToken, otherCustomerTo
     savedTailorId,
   );
   assert.equal(privateSavedTailorRead.status, 403, "Saved tailor records must remain private to their customer.");
+  const savedTailorQuery = await runQuery(customerToken, "savedTailors", "customerId", customerUid);
+  assert.equal(savedTailorQuery.status, 200);
+  assert.ok(
+    (await savedTailorQuery.json()).some((row) => row.document?.name.endsWith(`/${savedTailorId}`)),
+    "A customer may query their own saved-tailor records.",
+  );
+  assert.equal(
+    (await runQuery(otherCustomerToken, "savedTailors", "customerId", customerUid)).status,
+    403,
+    "A different customer may not query another customer's saved-tailor records.",
+  );
+  const removeSavedTailor = await fetch(
+    `http://${firestoreHost}/v1/projects/${projectId}/databases/(default)/documents/savedTailors/${savedTailorId}`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${customerToken}` },
+    },
+  );
+  assert.equal(removeSavedTailor.status, 200, "Customers may remove their own saved tailors.");
+  const savedTailorsAfterRemoval = await runQuery(customerToken, "savedTailors", "customerId", customerUid);
+  assert.equal(savedTailorsAfterRemoval.status, 200);
+  assert.equal((await savedTailorsAfterRemoval.json()).filter((row) => row.document).length, 0);
+
+  assert.equal(
+    (await getDocument(customerToken, "favourites", favouriteId)).status,
+    404,
+    "Customers may check their own deterministic wishlist document before it exists.",
+  );
+  assert.equal(
+    (await getDocument(otherCustomerToken, "favourites", favouriteId)).status,
+    403,
+    "A different customer may not probe another customer's wishlist document.",
+  );
+  const favouriteCreate = await commitWrites(customerToken, [
+    createDocumentWrite("favourites", favouriteId, {
+      customerId: customerUid,
+      designId,
+      tailorId: tailorUid,
+    }, ["createdAt"]),
+  ]);
+  assert.equal(favouriteCreate.status, 200, "Customers may save public designs to their wishlist.");
+  const tailorFavouriteCreate = await commitWrites(tailorToken, [
+    createDocumentWrite("favourites", `${tailorUid}_${designId}`, {
+      customerId: tailorUid,
+      designId,
+      tailorId: tailorUid,
+    }, ["createdAt"]),
+  ]);
+  assert.equal(tailorFavouriteCreate.status, 403, "Tailor accounts may not create customer wishlist records.");
+  assert.equal((await getDocument(customerToken, "favourites", favouriteId)).status, 200);
+  assert.equal(
+    (await getDocument(otherCustomerToken, "favourites", favouriteId)).status,
+    403,
+    "Wishlist records must remain private to their customer.",
+  );
+  const customerFavourites = await runQuery(customerToken, "favourites", "customerId", customerUid);
+  assert.equal(customerFavourites.status, 200);
+  assert.ok(
+    (await customerFavourites.json()).some((row) => row.document?.name.endsWith(`/${favouriteId}`)),
+    "A customer may query their own wishlist records.",
+  );
+  assert.equal(
+    (await runQuery(otherCustomerToken, "favourites", "customerId", customerUid)).status,
+    403,
+    "A different customer may not query another customer's wishlist records.",
+  );
+  const removeFavourite = await fetch(
+    `http://${firestoreHost}/v1/projects/${projectId}/databases/(default)/documents/favourites/${favouriteId}`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${customerToken}` },
+    },
+  );
+  assert.equal(removeFavourite.status, 200, "Customers may remove their own wishlist records.");
+  const favouritesAfterRemoval = await runQuery(customerToken, "favourites", "customerId", customerUid);
+  assert.equal(favouritesAfterRemoval.status, 200);
+  assert.equal((await favouritesAfterRemoval.json()).filter((row) => row.document).length, 0);
 
   const serviceCreate = await commitWrites(tailorToken, [
     createDocumentWrite("services", serviceId, {
@@ -2354,6 +2456,7 @@ async function cleanup() {
     db.collection("quotations").doc(bookingId).delete(),
     db.collection("tailorAvailability").doc(availabilityId).delete(),
     db.collection("savedTailors").doc(savedTailorId).delete(),
+    db.collection("favourites").doc(favouriteId).delete(),
     db.collection("reviews").doc(reviewId).delete(),
     db.collection("bookings").doc(bookingId).delete(),
     db.collection("bookings").doc(bookingDetailsId).delete(),
@@ -2411,7 +2514,7 @@ async function main() {
     await testPublicProfilePhotoAccess(customerToken, tailorToken);
     await testConfirmationActions(adminToken, customerToken, otherCustomerToken);
     await testNewPortalPageRules(adminToken, customerToken, otherCustomerToken, tailorToken, submissionTailorToken);
-    console.log("Portal account, service, availability, review, measurement, booking, verification and saved-tailor rules passed.");
+    console.log("Portal account, service, availability, review, measurement, booking, verification, saved-tailor and wishlist rules passed.");
   } finally {
     await cleanup();
   }

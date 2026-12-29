@@ -14,6 +14,7 @@ import {
 } from "./push-notifications.js";
 import { logout } from "./auth.js";
 import { attachImageFallback } from "./utils.js";
+import { initRoleAssistant } from "./role-assistant.js";
 
 const portalLinks = {};
 
@@ -156,6 +157,7 @@ export function initPortal(role) {
         activeNotificationUid = user.uid;
         startNotificationCenter(user);
         startPushNotificationSession(user, profile.role);
+        if (profile.uid === user.uid) initRoleAssistant(profile.role, user.uid);
       }
     }
   );

@@ -36,6 +36,11 @@ import {
 } from "./notifications.js";
 import { enablePushNotifications } from "./push-notifications.js";
 import { notificationDestination } from "./notification-destinations.mjs";
+import {
+  renderBookingDetails,
+  showBookingDetailsDialog,
+} from "./booking-details-ui.js";
+import { bindBookingAvatarButtons } from "./booking-avatar-viewer.js";
 
 async function deliveryApiRequest(path, body, method = "POST") {
   const token = await auth.currentUser?.getIdToken();
@@ -84,7 +89,7 @@ async function loadPage(page, profile, user) {
     "customer-bookings": () => loadCustomerBookings(user.uid),
     "customer-booking-details": () => loadCustomerBookingDetails(user.uid),
     "customer-quotations": () => loadCustomerQuotations(user.uid),
-    "customer-designs": () => loadWishlist(user.uid),
+    "customer-designs": () => loadCustomerDesigns(user.uid),
     "customer-saved-tailors": () => loadSavedTailors(user.uid),
     "customer-wishlist": () => loadWishlist(user.uid),
     "customer-reviews": () => loadCustomerReviews(user, profile),
@@ -190,7 +195,40 @@ function timestampMillis(value) {
 
 async function loadCustomerBookings(uid) {
   const container = content();
+  let bookings = [];
   container.onclick = async (event) => {
+    const detailsButton = event.target.closest("[data-view-customer-booking]");
+    if (detailsButton) {
+      const booking = bookings.find((entry) => entry.id === detailsButton.dataset.viewCustomerBooking);
+      if (!booking) return;
+      const [referenceImage, designImage, tailor, fabricTracking] = await Promise.all([
+        optionalBookingDetailDocument("bookingImages", booking.referenceDesign?.imageDocumentId, "Reference image"),
+        optionalBookingDetailDocument("designImages", booking.selectedDesign?.imageDocumentId, "Selected design preview"),
+        optionalBookingDetailDocument("tailors", booking.tailorId, "Tailor profile"),
+        loadCustomerFabricTracking(booking, uid),
+      ]);
+      const dialog = showBookingDetailsDialog(
+        container.parentElement,
+        booking.id,
+        booking.dressType || "Custom garment",
+        renderBookingDetails(booking, {
+          referenceImage,
+          designImage,
+          fabricTracking,
+          tailor: tailor || { shopName: booking.tailorName },
+          extraMarkup: `${quotationPanel(booking, "customer")}
+            <section class="booking-detail-section"><h3>Order progress</h3><p>${escapeHtml(booking.stage || "Booking Confirmed")}</p><a class="btn btn-secondary" href="/customer/booking-details.html?id=${encodeURIComponent(booking.id)}">Open tracking page</a></section>`,
+        }),
+      );
+      bindBookingAvatarButtons(dialog, [booking]);
+      dialog.querySelectorAll("[data-pay-quotation]").forEach((button) => {
+        button.addEventListener("click", () => payQuotationAdvance(button));
+      });
+      dialog.querySelectorAll("[data-quotation-response]").forEach((button) => {
+        button.addEventListener("click", () => respondToQuotation(button));
+      });
+      return;
+    }
     const paymentButton = event.target.closest("[data-pay-quotation]");
     if (paymentButton) {
       await payQuotationAdvance(paymentButton);
@@ -217,7 +255,7 @@ async function loadCustomerBookings(uid) {
   onSnapshot(
     query(collection(db, "bookings"), where("customerId", "==", uid)),
     (snapshot) => {
-      const bookings = snapshot.docs
+      bookings = snapshot.docs
         .map((entry) => ({ id: entry.id, ...entry.data() }))
         .sort((left, right) => timestampMillis(right.createdAt) - timestampMillis(left.createdAt));
       const requests = bookings.filter((booking) => ["Booking Received", "Rejected", "Cancelled"].includes(booking.status));
@@ -226,15 +264,52 @@ async function loadCustomerBookings(uid) {
         const cancel = booking.status === "Booking Received"
           ? `<button class="btn btn-secondary" type="button" data-cancel-booking="${escapeHtml(booking.id)}">Cancel booking</button>`
           : "";
-        return card(booking.dressType || "Custom garment",
-          `<dl><div><dt>Booking</dt><dd>${escapeHtml(booking.id)}</dd></div><div><dt>Tailor</dt><dd>${escapeHtml(booking.tailorName || "Assigned tailor")}</dd></div><div><dt>Status</dt><dd>${statusBadge(booking.status)}</dd></div><div><dt>Created</dt><dd>${timeValue(booking.createdAt)}</dd></div><div><dt>Delivery</dt><dd>${escapeHtml(booking.expectedDeliveryDate || "Not set")}</dd></div><div><dt>Payment</dt><dd>${escapeHtml(booking.paymentStatus || "Not due")}</dd></div></dl>${quotationPanel(booking, "customer")}`,
-          `${cancel}<a class="btn btn-secondary" href="/customer/booking-details.html?id=${encodeURIComponent(booking.id)}">View details</a><a class="btn btn-secondary" href="/messages.html?bookingId=${encodeURIComponent(booking.id)}">Message tailor</a>`);
+        return `<article class="portal-page-card booking-card" data-customer-booking data-status="${escapeHtml(booking.status || "")}">
+          <div class="booking-card-header"><div><span class="booking-id">${escapeHtml(booking.id)}</span><h3>${escapeHtml(booking.dressType || "Custom garment")}</h3></div>${statusBadge(booking.status)}</div>
+          <dl class="booking-details booking-summary-details">
+            <div><dt>Customer</dt><dd>${escapeHtml(booking.customerDetails?.fullName || "You")}</dd></div>
+            <div><dt>Boutique</dt><dd>${escapeHtml(booking.tailorName || "Assigned tailor")}</dd></div>
+            <div><dt>Booking date</dt><dd>${timeValue(booking.createdAt)}</dd></div>
+            <div><dt>Delivery date</dt><dd>${escapeHtml(booking.expectedDeliveryDate || "Not set")}</dd></div>
+            <div><dt>Order amount</dt><dd>${Number.isFinite(booking.totalAmount) ? currency(booking.totalAmount) : "Not quoted"}</dd></div>
+            <div><dt>Payment</dt><dd>${escapeHtml(booking.paymentStatus || "Not due")}</dd></div>
+          </dl>
+          <div class="booking-card-actions"><button class="btn btn-secondary" type="button" data-view-customer-booking="${escapeHtml(booking.id)}">View details</button>
+            <a class="btn btn-secondary" href="/messages.html?bookingId=${encodeURIComponent(booking.id)}">Message tailor</a>${cancel}</div>
+        </article>`;
       }).join("");
       container.innerHTML = `<section><h2>Booking requests</h2><div class="portal-page-card-grid">${renderGroup(requests) || empty("No booking requests.")}</div></section><section><h2>Active & past orders</h2><div class="portal-page-card-grid">${renderGroup(orders) || empty("No active or past orders.")}</div></section>`;
       setPageStatus(bookings.length ? `${bookings.length} booking record(s).` : "No bookings yet.");
     },
     (error) => setPageStatus(`Bookings could not be loaded: ${error.message}`, true),
   );
+}
+
+async function optionalBookingDetailDocument(collectionName, documentId, label) {
+  if (!documentId) return null;
+  try {
+    const snapshot = await getDoc(doc(db, collectionName, documentId));
+    return snapshot.exists() ? snapshot.data() : null;
+  } catch (error) {
+    console.error(`${label} could not be loaded:`, error);
+    showToast(`${label} could not be loaded.`, "error");
+    return null;
+  }
+}
+
+async function loadCustomerFabricTracking(booking, uid) {
+  try {
+    const snapshot = await getDocs(query(
+      collection(db, "fabricTracking"),
+      where("bookingId", "==", booking.id),
+      where("customerId", "==", uid),
+    ));
+    return snapshot.docs[0]?.data() || null;
+  } catch (error) {
+    console.error(`Fabric tracking could not be loaded for booking ${booking.id}:`, error);
+    showToast("Fabric tracking details could not be loaded.", "error");
+    return null;
+  }
 }
 
 async function loadCustomerBookingDetails(uid) {
@@ -254,6 +329,12 @@ async function loadCustomerBookingDetails(uid) {
   if (booking.customerId !== uid) {
     throw new Error("This booking does not belong to your customer account.");
   }
+  const [referenceImage, designImage, tailor, fabricTracking] = await Promise.all([
+    optionalBookingDetailDocument("bookingImages", booking.referenceDesign?.imageDocumentId, "Reference image"),
+    optionalBookingDetailDocument("designImages", booking.selectedDesign?.imageDocumentId, "Selected design preview"),
+    optionalBookingDetailDocument("tailors", booking.tailorId, "Tailor profile"),
+    loadCustomerFabricTracking(booking, uid),
+  ]);
   const normalizeStatus = (value) => String(value || "").trim().toLowerCase().replace(/[\s_-]/g, "");
   const bookingIsDelivered = (record) =>
     [record.deliveryStatus, record.status, record.orderStatus, record.stage]
@@ -329,11 +410,6 @@ async function loadCustomerBookingDetails(uid) {
       <span>${index + 1}</span><strong>${escapeHtml(stage)}</strong>
     </li>
   `).join("");
-  const snapshotValues = booking.measurementSnapshot?.measurements
-    ? Object.entries(booking.measurementSnapshot.measurements).map(([name, value]) =>
-      `<div><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(value)} ${escapeHtml(booking.measurementSnapshot.measurementUnit || "")}</dd></div>`
-    ).join("")
-    : "";
   const rawStatus = [booking.deliveryStatus, booking.status, booking.orderStatus, booking.stage]
     .find((value) => normalizeStatus(value) === "delivered")
     ?? booking.status ?? booking.orderStatus ?? booking.stage ?? "";
@@ -386,31 +462,16 @@ async function loadCustomerBookingDetails(uid) {
       <div><span class="eyebrow">Booking ${escapeHtml(booking.id)}</span><h2>${escapeHtml(booking.dressType || "Custom garment")}</h2></div>
       <a class="btn btn-secondary" href="/customer/bookings.html"><i data-lucide="arrow-left"></i>Back to My Bookings</a>
     </div>
-    <div class="portal-grid">
-      <article class="portal-page-card">
-        <h2>Booking information</h2>
-        <dl>
-          <div><dt>Tailor</dt><dd>${escapeHtml(booking.tailorName || "Assigned tailor")}</dd></div>
-          <div><dt>Status</dt><dd>${statusBadge(booking.status)}</dd></div>
-          <div><dt>Created</dt><dd>${timeValue(booking.createdAt)}</dd></div>
-          <div><dt>Expected delivery</dt><dd>${escapeHtml(booking.expectedDeliveryDate || "Not set")}</dd></div>
-          <div><dt>Fabric</dt><dd>${escapeHtml(booking.fabricType || "Not provided")}</dd></div>
-          <div><dt>Colour</dt><dd>${escapeHtml(booking.colour || "Not provided")}</dd></div>
-          <div><dt>Requirements</dt><dd>${escapeHtml(booking.requirements || "No additional requirements")}</dd></div>
-        </dl>
-        <div class="portal-page-actions">
-          <a class="btn btn-secondary" href="/messages.html?bookingId=${encodeURIComponent(booking.id)}">Message tailor</a>
-        </div>
-      </article>
-      <article class="portal-page-card">
-        <h2>Order progress</h2>
-        <p>Current stage: ${escapeHtml(currentStage)}</p>
-        <ol class="customer-booking-progress">${progress}</ol>
-      </article>
-    </div>
-    ${booking.measurementSnapshot ? `<article class="portal-page-card"><h2>Measurement snapshot</h2><p>${escapeHtml(booking.measurementSnapshot.profileName || "Booking measurement profile")}</p><dl>${snapshotValues || "<div><dt>Measurements</dt><dd>Not provided</dd></div>"}</dl></article>` : ""}
+    ${renderBookingDetails(booking, {
+      referenceImage,
+      designImage,
+      fabricTracking,
+      tailor: tailor || { shopName: booking.tailorName },
+      extraMarkup: `<section class="booking-detail-section"><h3>Order progress</h3><p>Current stage: ${escapeHtml(currentStage)}</p><ol class="customer-booking-progress">${progress}</ol><a class="btn btn-secondary" href="/messages.html?bookingId=${encodeURIComponent(booking.id)}">Message tailor</a></section>`,
+    })}
     ${quotationPanel(booking, "customer")}
   `;
+  bindBookingAvatarButtons(container, [booking]);
   if (deliverySection) {
     deliverySection.hidden = !isDelivered;
     const acceptanceLabels = {
@@ -494,76 +555,161 @@ async function loadSavedTailors(uid) {
     getDocs(query(collection(db, "tailors"), where("verificationStatus", "==", "approved"))),
     queryDocs("savedTailors", "customerId", uid, null),
   ]);
-  const savedIds = new Set(saved.map((entry) => entry.tailorId));
-  const tailors = tailorsSnapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }));
-  container.innerHTML = `<div class="portal-page-card-grid">${tailors.map((tailor) => {
-    const isSaved = savedIds.has(tailor.id);
-    return card(tailor.shopName || "Approved tailor",
-      `<p>${escapeHtml(tailor.description || "Tailoring services")}</p><p>${escapeHtml([tailor.city, tailor.state].filter(Boolean).join(", ") || "Location not provided")}</p><p>${escapeHtml((tailor.specializations || []).join?.(", ") || tailor.specializations || "")}</p>`,
-      `<a class="btn btn-secondary" href="/customer/tailor-details.html?id=${encodeURIComponent(tailor.id)}">View profile</a><button class="btn ${isSaved ? "btn-secondary" : "btn-primary"}" type="button" data-save-tailor="${escapeHtml(tailor.id)}" data-saved="${isSaved}">${isSaved ? "Remove saved tailor" : "Save tailor"}</button>`);
-  }).join("") || empty("No approved tailor profiles are available.")}</div>`;
-  container.addEventListener("click", async (event) => {
-    const button = event.target.closest("[data-save-tailor]");
-    if (!button) return;
-    const tailorId = button.dataset.saveTailor;
-    const savedRef = doc(db, "savedTailors", `${uid}_${tailorId}`);
+  const approvedTailors = new Map(tailorsSnapshot.docs.map((entry) => [
+    entry.id,
+    { id: entry.id, ...entry.data() },
+  ]));
+  let savedEntries = saved;
+  const render = () => {
+    container.innerHTML = savedEntries.length
+      ? `<div class="portal-page-card-grid">${savedEntries.map((entry) => {
+        const tailor = approvedTailors.get(entry.tailorId);
+        const actions = [
+          tailor
+            ? `<a class="btn btn-secondary" href="/customer/tailor-details.html?id=${encodeURIComponent(tailor.id)}">View profile</a>`
+            : "",
+          `<button class="btn btn-secondary" type="button" data-remove-saved-tailor="${escapeHtml(entry.id)}">Remove saved tailor</button>`,
+        ].filter(Boolean).join("");
+        return card(
+          tailor?.shopName || "Saved tailor unavailable",
+          tailor
+            ? `<p>${escapeHtml(tailor.description || "Tailoring services")}</p><p>${escapeHtml([tailor.city, tailor.state].filter(Boolean).join(", ") || "Location not provided")}</p><p>${escapeHtml((tailor.specializations || []).join?.(", ") || tailor.specializations || "")}</p>`
+            : `<p>This tailor profile is no longer available. You can remove the saved entry.</p>`,
+          actions,
+        );
+      }).join("")}</div>`
+      : favouriteEmptyState(
+        "No saved tailors yet. Explore tailors and save your favourites.",
+        "/find-tailors.html",
+        "Find tailors",
+      );
+    setPageStatus(`${savedEntries.length} saved tailor(s).`);
+    if (window.lucide) window.lucide.createIcons();
+  };
+  container.onclick = async (event) => {
+    const removeButton = event.target.closest("[data-remove-saved-tailor]");
+    if (!removeButton || removeButton.disabled) return;
+    removeButton.disabled = true;
     try {
-      if (button.dataset.saved === "true") {
-        await deleteDoc(savedRef);
-      } else {
-        await setDoc(savedRef, { customerId: uid, tailorId, createdAt: serverTimestamp() });
-      }
-      button.dataset.saved = button.dataset.saved !== "true";
-      const isSaved = button.dataset.saved === "true";
-      button.textContent = isSaved ? "Remove saved tailor" : "Save tailor";
-      button.classList.toggle("btn-primary", !isSaved);
-      button.classList.toggle("btn-secondary", isSaved);
-      showToast(isSaved ? "Tailor saved." : "Tailor removed.", "success");
+      await deleteDoc(doc(db, "savedTailors", removeButton.dataset.removeSavedTailor));
+      savedEntries = savedEntries.filter((entry) => entry.id !== removeButton.dataset.removeSavedTailor);
+      render();
+      showToast("Tailor removed.", "success");
     } catch (error) {
+      console.error("Saved tailor could not be removed:", error);
+      removeButton.disabled = false;
       showToast(error.message || "Saved tailor could not be updated.", "error");
     }
-  });
-  setPageStatus(`${saved.length} saved tailor(s).`);
+  };
+  render();
 }
 
 async function loadWishlist(uid) {
+  const container = content();
+  let favourites = await queryDocs("favourites", "customerId", uid, null);
+  const designSnapshot = favourites.length
+    ? await getDocs(query(collection(db, "designs"), where("public", "==", true)))
+    : null;
+  const designs = new Map((designSnapshot?.docs || []).map((entry) => [
+    entry.id,
+    { id: entry.id, ...entry.data() },
+  ]));
+  const render = () => {
+    container.innerHTML = favourites.length
+      ? `<div class="portal-page-card-grid">${favourites.map((favourite) => {
+        const design = designs.get(favourite.designId);
+        return card(
+          design?.title || "Saved design unavailable",
+          design
+            ? `<p>${escapeHtml(design.category || "Uncategorised")} · ${currency(design.startingPrice)}</p><p>${escapeHtml(design.description || "")}</p>`
+            : `<p>This design is no longer public. You can remove the saved entry.</p>`,
+          `${design ? `<a class="btn btn-secondary" href="/design-gallery.html?designId=${encodeURIComponent(design.id)}">View design</a>` : ""}<button class="wishlist-heart" data-remove-saved-design="${escapeHtml(favourite.id)}" type="button" aria-label="Remove ${escapeHtml(design?.title || "saved design")} from wishlist" aria-pressed="true" title="Remove from wishlist">♥</button>`,
+        );
+      }).join("")}</div>`
+      : favouriteEmptyState(
+        "No saved designs yet. Explore the design gallery and save your favourites.",
+        "/design-gallery.html",
+        "Design gallery",
+      );
+    setPageStatus(`${favourites.length} saved design(s).`);
+    if (window.lucide) window.lucide.createIcons();
+  };
+  container.onclick = async (event) => {
+    const button = event.target.closest("[data-remove-saved-design]");
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    try {
+      await deleteDoc(doc(db, "favourites", button.dataset.removeSavedDesign));
+      favourites = favourites.filter((entry) => entry.id !== button.dataset.removeSavedDesign);
+      render();
+      showToast("Design removed from wishlist.", "success");
+    } catch (error) {
+      console.error("Saved design could not be removed:", error);
+      button.disabled = false;
+      showToast(error.message || "Wishlist could not be updated.", "error");
+    }
+  };
+  render();
+}
+
+async function loadCustomerDesigns(uid) {
   const container = content();
   const [designSnapshot, favourites] = await Promise.all([
     getDocs(query(collection(db, "designs"), where("public", "==", true))),
     queryDocs("favourites", "customerId", uid, null),
   ]);
-  const savedIds = new Set(favourites.map((item) => item.designId));
+  const favouriteByDesignId = new Map(favourites.map((entry) => [entry.designId, entry]));
   const designs = designSnapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }));
-  container.innerHTML = `<div class="portal-page-card-grid">${designs.map((design) => {
-    const saved = savedIds.has(design.id);
-    return card(design.title || "Design",
-      `<p>${escapeHtml(design.category || "Uncategorised")} · ${currency(design.startingPrice)}</p><p>${escapeHtml(design.description || "")}</p>`,
-      `<a class="btn btn-secondary" href="/design-gallery.html?designId=${encodeURIComponent(design.id)}">View design</a><button class="btn ${saved ? "btn-secondary" : "btn-primary"}" data-wishlist="${escapeHtml(design.id)}" data-tailor-id="${escapeHtml(design.tailorId || "")}" data-saved="${saved}" type="button">${saved ? "Remove from wishlist" : "Save design"}</button>`);
-  }).join("") || empty("No public designs are available.")}</div>`;
-  container.addEventListener("click", async (event) => {
-    const button = event.target.closest("[data-wishlist]");
-    if (!button) return;
-    const designId = button.dataset.wishlist;
-    const ref = doc(db, "favourites", `${uid}_${designId}`);
+  let favouriteCount = favourites.length;
+  const render = () => {
+    container.innerHTML = `<div class="portal-page-card-grid">${designs.map((design) => {
+      const favourite = favouriteByDesignId.get(design.id);
+      return card(
+        design.title || "Design",
+        `<p>${escapeHtml(design.category || "Uncategorised")} · ${currency(design.startingPrice)}</p><p>${escapeHtml(design.description || "")}</p>`,
+        `<a class="btn btn-secondary" href="/design-gallery.html?designId=${encodeURIComponent(design.id)}">View design</a><button class="btn ${favourite ? "btn-secondary" : "btn-primary"}" data-toggle-customer-design="${escapeHtml(design.id)}" data-tailor-id="${escapeHtml(design.tailorId || "")}" data-saved="${Boolean(favourite)}" type="button">${favourite ? "Remove from wishlist" : "Save design"}</button>`,
+      );
+    }).join("") || empty("No public designs are available.")}</div>`;
+    setPageStatus(`${favouriteCount} saved design(s).`);
+    if (window.lucide) window.lucide.createIcons();
+  };
+  container.onclick = async (event) => {
+    const button = event.target.closest("[data-toggle-customer-design]");
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    const designId = button.dataset.toggleCustomerDesign;
+    const favouriteRef = doc(db, "favourites", `${uid}_${designId}`);
     try {
-      if (button.dataset.saved === "true") await deleteDoc(ref);
-      else await setDoc(ref, {
-        customerId: uid,
-        designId,
-        tailorId: button.dataset.tailorId,
-        createdAt: serverTimestamp(),
-      });
-      const saved = button.dataset.saved !== "true";
-      button.dataset.saved = String(saved);
-      button.textContent = saved ? "Remove from wishlist" : "Save design";
-      button.classList.toggle("btn-primary", !saved);
-      button.classList.toggle("btn-secondary", saved);
-      showToast(saved ? "Design saved." : "Design removed.", "success");
+      if (button.dataset.saved === "true") {
+        await deleteDoc(favouriteRef);
+        favouriteByDesignId.delete(designId);
+        favouriteCount = Math.max(0, favouriteCount - 1);
+      } else {
+        const favourite = {
+          id: `${uid}_${designId}`,
+          customerId: uid,
+          designId,
+          tailorId: button.dataset.tailorId,
+        };
+        await setDoc(doc(db, "favourites", favourite.id), {
+          ...favourite,
+          createdAt: serverTimestamp(),
+        });
+        favouriteByDesignId.set(designId, favourite);
+        favouriteCount++;
+      }
+      showToast(button.dataset.saved === "true" ? "Design removed from wishlist." : "Design added to wishlist.", "success");
+      render();
     } catch (error) {
+      button.disabled = false;
       showToast(error.message || "Wishlist could not be updated.", "error");
     }
-  });
-  setPageStatus(`${favourites.length} saved design(s).`);
+  };
+  render();
+}
+
+function favouriteEmptyState(message, href, label) {
+  return `<div class="portal-page-empty"><p>${escapeHtml(message)}</p><a class="btn btn-primary" href="${escapeHtml(href)}">${escapeHtml(label)}</a></div>`;
 }
 
 async function loadCustomerReviews(user, profile) {

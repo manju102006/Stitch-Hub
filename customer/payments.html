@@ -1,16 +1,65 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Payments — StitchHub</title>
-  <link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/css/reset.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/portal.css"><link rel="stylesheet" href="/css/portal-pages.css"><link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/portal-pages.css">
+  <link rel="stylesheet" href="/css/theme.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
-<body data-portal-page="customer-payments">
-  <main class="portal-layout"><aside class="portal-sidebar"><a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a><nav class="portal-nav"><a href="/customer/dashboard.html"><i data-lucide="layout-dashboard"></i>Dashboard</a></nav><div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button">Log out</button></div></aside>
-    <section class="portal-main"><header class="portal-topbar"><button class="icon-btn portal-mobile-menu" data-mobile-menu aria-label="Open menu"><i data-lucide="menu"></i></button><strong>Customer portal</strong><strong data-profile-name>Loading…</strong></header>
-      <div class="portal-content"><span class="eyebrow">Transactions</span><h1>Payments</h1><p>Review advance and balance status plus verified Razorpay Test Mode payment history.</p><div id="portal-page-status" role="status" aria-live="polite">Loading payment history…</div><div id="portalPageContent"></div></div>
+<body class="customer-portal" data-portal-page="customer-payments" data-portal-title="Payments">
+  <main class="portal-layout">
+    <aside class="portal-sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <nav class="portal-nav"></nav>
+      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Sign out</button></div>
+    </aside>
+    <section class="portal-main">
+      <header class="portal-topbar">
+        <div class="portal-topbar-left">
+          <button class="icon-btn portal-mobile-menu" data-mobile-menu aria-label="Open menu"><i data-lucide="menu"></i></button>
+          <strong>Customer portal</strong>
+        </div>
+        <div class="portal-topbar-actions">
+          <div class="portal-notification-link" aria-label="Notifications"><i data-lucide="bell"></i><span class="message-unread-badge" id="customer-notice-badge">0</span></div>
+          <div class="portal-profile-menu">
+            <button class="portal-profile-button" type="button" aria-label="Profile menu">
+              <div class="portal-avatar"><i data-lucide="user"></i></div>
+              <div class="portal-profile-copy"><strong data-profile-name>Loading...</strong><small data-profile-email>Loading...</small></div>
+            </button>
+            <div class="portal-profile-dropdown" id="customer-profile-dropdown">
+              <a href="/customer/profile.html"><i data-lucide="user-round"></i>My Profile</a>
+              <a href="/customer/measurements.html"><i data-lucide="ruler"></i>My Measurements</a>
+              <a href="/customer/payments.html"><i data-lucide="receipt"></i>Payments</a>
+              <a href="/customer/notifications.html"><i data-lucide="bell"></i>Notifications</a>
+              <button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div class="portal-content">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Transactions</span>
+            <h1>Payments</h1>
+            <p>Review advance and balance payments plus verified transaction history.</p>
+          </div>
+        </div>
+        <div id="portal-page-status" role="status" aria-live="polite">Loading payment history…</div>
+        <div id="portalPageContent"></div>
+      </div>
     </section>
-  </main><script type="module">import { initPortal } from "/js/portal.js";import { initPortalPage } from "/js/portal-pages.js";initPortal("customer");initPortalPage();</script>
+  </main>
+  <script type="module">
+    import { initPortal } from "/js/portal.js";
+    import { initPortalPage } from "/js/portal-pages.js";
+    initPortal("customer");
+    initPortalPage();
+  </script>
 </body>
 </html>

@@ -1,10 +1,13 @@
 import { auth, db } from "./firebase-config.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -18,6 +21,23 @@ const status = document.getElementById("designGalleryStatus");
 
 const params = new URLSearchParams(window.location.search);
 const requestedDesignId = params.get("designId") || "";
+let savedDesignIds = new Set();
+let savedDesignsUnsubscribe = null;
+let galleryAuthUnsubscribe = null;
+
+function updateSaveDesignButtons() {
+  gallery?.querySelectorAll("[data-save-design]").forEach((button) => {
+    const saved = savedDesignIds.has(button.dataset.saveDesign);
+    button.dataset.saved = String(saved);
+    button.setAttribute("aria-pressed", String(saved));
+    button.setAttribute(
+      "aria-label",
+      `${saved ? "Remove" : "Save"} ${button.dataset.designTitle || "design"} ${saved ? "from" : "to"} wishlist`,
+    );
+    button.title = saved ? "Remove from wishlist" : "Save to wishlist";
+    button.textContent = saved ? "♥" : "♡";
+  });
+}
 
 async function loadDesignGallery() {
   if (requestedDesignId) {
@@ -38,6 +58,36 @@ async function loadDesignGallery() {
   document.querySelector("#designGalleryFilters")?.removeAttribute("hidden");
 
   try {
+    if (!db) {
+      throw new Error("The design gallery is unavailable because Firebase is not configured.");
+    }
+
+    if (auth) {
+      galleryAuthUnsubscribe = onAuthStateChanged(auth, (user) => {
+        savedDesignsUnsubscribe?.();
+        savedDesignsUnsubscribe = null;
+        savedDesignIds = new Set();
+        updateSaveDesignButtons();
+        if (!user) return;
+        savedDesignsUnsubscribe = onSnapshot(
+          query(collection(db, "favourites"), where("customerId", "==", user.uid)),
+          (snapshot) => {
+            if (auth.currentUser?.uid !== user.uid) return;
+            savedDesignIds = new Set(snapshot.docs.map((entry) => entry.data().designId));
+            updateSaveDesignButtons();
+          },
+          (error) => {
+            console.error("Wishlist status could not be loaded:", error);
+            showToast("Wishlist status could not be loaded.", "error");
+          },
+        );
+      });
+      window.addEventListener("pagehide", () => {
+        galleryAuthUnsubscribe?.();
+        savedDesignsUnsubscribe?.();
+      }, { once: true });
+    }
+
     const designsQuery = query(
       collection(db, "designs"),
       where("public", "==", true),
@@ -105,21 +155,19 @@ if (selectedCategory) {
         let tailor = null;
 
         try {
-          const tailorSnapshot = await getDoc(
-            doc(db, "tailors", design.tailorId),
-          );
+          if (design.tailorId) {
+            const tailorSnapshot = await getDoc(doc(db, "tailors", design.tailorId));
 
-          if (
-            tailorSnapshot.exists() &&
-            tailorSnapshot.data().verificationStatus === "approved"
-          ) {
-            tailor = tailorSnapshot.data();
+            if (
+              tailorSnapshot.exists() &&
+              tailorSnapshot.data().verificationStatus === "approved"
+            ) {
+              tailor = tailorSnapshot.data();
+            }
           }
         } catch (tailorError) {
-          console.error("Uploading tailor loading error:", tailorError);
+          console.error("Design uploader details could not be loaded:", tailorError);
         }
-
-        if (!tailor) return null;
 
         let imageUrl = "";
 
@@ -145,16 +193,17 @@ if (selectedCategory) {
 
         const price = Number(design.startingPrice || 0);
         const numericPrice = Number.isFinite(price) ? price : 0;
-        const tailorName = tailor.shopName || "Approved tailor";
-        const tailorLocation = [tailor.city, tailor.state]
+        const tailorName = tailor?.shopName || design.tailorName || "Tailor details unavailable";
+        const tailorLocation = [tailor?.city, tailor?.state]
           .filter(Boolean)
           .join(", ");
-        const tailorSpecializations = Array.isArray(tailor.specializations)
+        const tailorSpecializations = Array.isArray(tailor?.specializations)
           ? tailor.specializations.join(", ")
-          : tailor.specializations || "";
+          : tailor?.specializations || "";
         const bookingUrl =
           `/customer/booking.html?tailorId=${encodeURIComponent(design.tailorId)}&designId=${encodeURIComponent(design.id)}`;
         const detailsUrl = `/design-details.html?designId=${encodeURIComponent(design.id)}`;
+        const canStitch = Boolean(tailor && design.tailorId);
 
         return `
           <article class="card design-card gallery-design-card"
@@ -164,6 +213,18 @@ if (selectedCategory) {
             data-tailor-id="${escapeHtml(design.tailorId)}"
             data-tailor-name="${escapeHtml(tailorName)}"
             data-search="${escapeHtml(`${design.title || ""} ${tailorName} ${design.description || ""}`.toLowerCase())}">
+
+            <button
+              type="button"
+              class="wishlist-heart"
+              data-save-design="${escapeHtml(design.id)}"
+              data-save-tailor="${escapeHtml(design.tailorId || "")}"
+              data-design-title="${title}"
+              data-saved="false"
+              aria-label="Save ${title} to wishlist"
+              aria-pressed="false"
+              title="Save to wishlist"
+            >♡</button>
 
             <a class="gallery-design-image-link" href="${detailsUrl}" aria-label="Explore ${title}">
               ${
@@ -193,45 +254,38 @@ if (selectedCategory) {
 
               <div class="gallery-tailor-summary">
                 <span>Uploaded by</span>
-                <strong>${escapeHtml(tailor.shopName || "Approved tailor")}</strong>
+                <strong>${escapeHtml(tailorName)}</strong>
                 <p>${escapeHtml(tailorLocation || "Location not provided")}</p>
-                <p>${escapeHtml(tailor.description || tailorSpecializations || "Custom tailoring professional")}</p>
+                <p>${escapeHtml(tailor?.description || tailorSpecializations || "Custom tailoring professional")}</p>
               </div>
 
               <a class="btn btn-secondary" href="${detailsUrl}">
                 Explore design
               </a>
 
-              <button
-                type="button"
-                class="btn btn-primary"
-                data-stitch-design
-                data-design-id="${escapeHtml(design.id)}"
-                data-tailor-id="${escapeHtml(design.tailorId)}"
-              >
-                Stitch This Design
-              </button>
-              <button
-                type="button"
-                class="btn btn-secondary"
-                data-save-design="${escapeHtml(design.id)}"
-                data-save-tailor="${escapeHtml(design.tailorId)}"
-              >
-                Save to Wishlist
-              </button>
-
-              <div class="gallery-tailor-confirmation" data-tailor-confirmation hidden>
-                <strong>Confirm this uploading tailor</strong>
-                <p>${escapeHtml(tailor.shopName || "Approved tailor")}</p>
-                <p>${escapeHtml(tailorLocation || "Location not provided")}</p>
-                <a
-                  class="btn btn-secondary"
-                  href="${bookingUrl}"
-                  data-confirm-tailor
-                >
-                  Confirm Tailor & Continue
-                </a>
-              </div>
+              ${canStitch
+                ? `<button
+                    type="button"
+                    class="btn btn-primary"
+                    data-stitch-design
+                    data-design-id="${escapeHtml(design.id)}"
+                    data-tailor-id="${escapeHtml(design.tailorId)}"
+                  >
+                    Stitch This Design
+                  </button>
+                  <div class="gallery-tailor-confirmation" data-tailor-confirmation hidden>
+                    <strong>Confirm this uploading tailor</strong>
+                    <p>${escapeHtml(tailorName)}</p>
+                    <p>${escapeHtml(tailorLocation || "Location not provided")}</p>
+                    <a
+                      class="btn btn-secondary"
+                      href="${bookingUrl}"
+                      data-confirm-tailor
+                    >
+                      Confirm Tailor & Continue
+                    </a>
+                  </div>`
+                : `<p>Stitching is currently unavailable for this design.</p>`}
 
             </div>
           </article>
@@ -239,8 +293,8 @@ if (selectedCategory) {
       }),
     );
 
-    const approvedCards = cards.filter(Boolean);
-    gallery.innerHTML = approvedCards.join("");
+    const renderedCards = cards.filter(Boolean);
+    gallery.innerHTML = renderedCards.join("");
     gallery.querySelectorAll(".gallery-design-image-link img").forEach((image) => {
       image.addEventListener("error", () => {
         const placeholder = document.createElement("div");
@@ -250,7 +304,8 @@ if (selectedCategory) {
       }, { once: true });
     });
 
-    status.textContent = `${approvedCards.length} design(s) available`;
+    status.textContent = `${renderedCards.length} design(s) available`;
+    updateSaveDesignButtons();
 
     setupGalleryFilters(selectedCategory);
     gallery.addEventListener("click", (event) => {
@@ -268,7 +323,7 @@ if (selectedCategory) {
         return;
       }
       const saveButton = event.target.closest("[data-save-design]");
-      if (saveButton) saveDesignToWishlist(saveButton);
+      if (saveButton) void saveDesignToWishlist(saveButton);
     });
   } catch (error) {
     console.error("Design gallery loading error:", error);
@@ -352,6 +407,8 @@ async function saveDesignToWishlist(button) {
     window.location.href = `/login.html?returnTo=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`;
     return;
   }
+  if (button.disabled) return;
+  button.disabled = true;
   try {
     const userSnapshot = await getDoc(doc(db, "users", user.uid));
     if (!userSnapshot.exists() || userSnapshot.data().role !== "customer") {
@@ -361,19 +418,25 @@ async function saveDesignToWishlist(button) {
     const ref = doc(db, "favourites", `${user.uid}_${designId}`);
     const existing = await getDoc(ref);
     if (existing.exists()) {
-      showToast("This design is already in your wishlist.", "success");
-      return;
+      await deleteDoc(ref);
+      savedDesignIds.delete(designId);
+      showToast("Design removed from wishlist.", "success");
+    } else {
+      await setDoc(ref, {
+        customerId: user.uid,
+        designId,
+        tailorId: button.dataset.saveTailor,
+        createdAt: serverTimestamp(),
+      });
+      savedDesignIds.add(designId);
+      showToast("Design added to your wishlist.", "success");
     }
-    await setDoc(ref, {
-      customerId: user.uid,
-      designId,
-      tailorId: button.dataset.saveTailor,
-      createdAt: serverTimestamp(),
-    });
-    showToast("Design added to your wishlist.", "success");
+    updateSaveDesignButtons();
   } catch (error) {
     console.error("Design could not be saved to wishlist:", error);
     showToast(error.message || "Design could not be saved.", "error");
+  } finally {
+    if (button.isConnected) button.disabled = false;
   }
 }
 

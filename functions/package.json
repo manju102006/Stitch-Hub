@@ -7,6 +7,7 @@
     "serve": "firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
     "test:push-worker": "node --test test/push-notifications.test.js",
+    "test:role-assistant-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore \"node test/role-assistant.test.js\"",
     "test:admin-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore \"node test/admin-approval-rules.test.js\"",
     "test:notifications-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore,functions \"node test/notifications-workflow.test.js\"",
     "test:delivery-scheduler-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore,functions \"node test/delivery-scheduler.test.js\"",

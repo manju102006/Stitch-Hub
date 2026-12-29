@@ -11,35 +11,81 @@
   <link rel="stylesheet" href="/css/theme.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
-<body data-portal-title="Dashboard">
+<body class="customer-portal" data-portal-title="Dashboard">
   <main class="portal-layout">
     <aside class="portal-sidebar">
       <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
       <nav class="portal-nav"></nav>
-      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
+      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Sign out</button></div>
     </aside>
     <section class="portal-main">
-      <header class="portal-topbar"></header>
+      <header class="portal-topbar">
+        <div class="portal-topbar-left">
+          <button class="icon-btn portal-mobile-menu" data-mobile-menu aria-label="Open menu"><i data-lucide="menu"></i></button>
+          <strong>Customer portal</strong>
+        </div>
+        <div class="portal-topbar-actions">
+          <div class="portal-notification-link" aria-label="Notifications"><i data-lucide="bell"></i><span class="message-unread-badge" id="customer-notice-badge">0</span></div>
+          <div class="portal-profile-menu">
+            <button class="portal-profile-button" type="button" aria-label="Profile menu">
+              <div class="portal-avatar"><i data-lucide="user"></i></div>
+              <div class="portal-profile-copy"><strong data-profile-name>Loading...</strong><small data-profile-email>Loading...</small></div>
+            </button>
+            <div class="portal-profile-dropdown" id="customer-profile-dropdown">
+              <a href="/customer/profile.html"><i data-lucide="user-round"></i>My Profile</a>
+              <a href="/customer/measurements.html"><i data-lucide="ruler"></i>My Measurements</a>
+              <a href="/customer/payments.html"><i data-lucide="receipt"></i>Payments</a>
+              <a href="/customer/notifications.html"><i data-lucide="bell"></i>Notifications</a>
+              <button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
       <div class="portal-content">
         <div class="section-heading">
-          <div><span class="eyebrow">Customer workspace</span><h1>Dashboard</h1><p>Overview of your tailoring activity and next actions.</p></div>
+          <div>
+            <span class="eyebrow">Welcome back</span>
+            <h1 id="dashboard-welcome">Dashboard</h1>
+            <p id="dashboard-subtitle">Here is an overview of your tailoring activity.</p>
+          </div>
         </div>
         <div class="portal-grid">
-          <article class="stat-card"><span>Total bookings</span><strong id="stat-bookings">—</strong></article>
-          <article class="stat-card"><span>Active orders</span><strong id="stat-active">—</strong></article>
-          <article class="stat-card"><span>Completed</span><strong id="stat-completed">—</strong></article>
-          <article class="stat-card"><span>Pending payments</span><strong id="stat-payments">—</strong></article>
+          <article class="stat-card">
+            <span>Total bookings</span>
+            <strong id="stat-bookings">0</strong>
+            <span class="stat-trend neutral" id="stat-bookings-trend"></span>
+          </article>
+          <article class="stat-card">
+            <span>Active orders</span>
+            <strong id="stat-active">0</strong>
+            <span class="stat-trend neutral" id="stat-active-trend"></span>
+          </article>
+          <article class="stat-card">
+            <span>Completed</span>
+            <strong id="stat-completed">0</strong>
+            <span class="stat-trend up" id="stat-completed-trend"></span>
+          </article>
+          <article class="stat-card">
+            <span>Pending payments</span>
+            <strong id="stat-payments">0</strong>
+            <span class="stat-trend neutral" id="stat-payments-trend"></span>
+          </article>
         </div>
-        <section class="customer-quick-actions" aria-label="Quick actions">
-          <a class="customer-quick-action" href="/customer/find-tailors.html"><i data-lucide="search"></i><span><strong>Find a tailor</strong><small>Browse verified professionals</small></span></a>
-          <a class="customer-quick-action" href="/customer/measurements.html"><i data-lucide="ruler"></i><span><strong>My measurements</strong><small>Manage body profiles</small></span></a>
-          <a class="customer-quick-action" href="/customer/designs.html"><i data-lucide="palette"></i><span><strong>My designs</strong><small>Review saved inspiration</small></span></a>
-          <a class="customer-quick-action" href="/customer/payments.html"><i data-lucide="receipt"></i><span><strong>Payments</strong><small>Advance and balance status</small></span></a>
+        <section class="portal-panel" aria-label="Quick actions">
+          <div class="section-heading" style="margin-bottom:16px">
+            <div><span class="eyebrow">Quick actions</span><h2>Get started</h2></div>
+          </div>
+          <div class="form-grid" style="gap:16px">
+            <a class="btn btn-primary btn-block" href="/customer/find-tailors.html"><i data-lucide="search"></i> Find a tailor</a>
+            <a class="btn btn-secondary btn-block" href="/customer/measurements.html"><i data-lucide="ruler"></i> My measurements</a>
+            <a class="btn btn-secondary btn-block" href="/customer/designs.html"><i data-lucide="palette"></i> My designs</a>
+            <a class="btn btn-secondary btn-block" href="/customer/payments.html"><i data-lucide="receipt"></i> Payments</a>
+          </div>
         </section>
-        <section class="portal-panel booking-section">
-          <div class="booking-section-header">
+        <section class="portal-panel" aria-label="Recent bookings">
+          <div class="section-heading">
             <div><span class="eyebrow">Latest activity</span><h2>Recent bookings</h2></div>
-            <a class="btn btn-secondary" href="/customer/bookings.html">View all bookings</a>
+            <a class="btn btn-secondary btn-sm" href="/customer/bookings.html">View all bookings</a>
           </div>
           <div id="customer-bookings" class="booking-grid"><div class="skeleton" style="height:170px"></div></div>
         </section>

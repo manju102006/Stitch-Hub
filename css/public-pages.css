@@ -238,6 +238,7 @@
 }
 
 .gallery-design-card {
+    position: relative;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -245,6 +246,13 @@
     border: 1px solid #e8ebe3;
     border-radius: 16px;
     transition: 0.25s ease;
+}
+
+.gallery-design-card > .wishlist-heart {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
 }
 
 .gallery-design-card:hover {

@@ -536,38 +536,15 @@ function renderVerificationProfile(container, profile) {
   const professional = application.professionalDetails || {};
   const address = application.addressDetails || {};
   const profilePhoto = files.find((file) => file.category === "profile_photo" && file.contentType?.startsWith("image/"));
-  const sections = [
-    {
-      title: "Personal details",
-      fields: [
-        ["Full legal name", personal.fullName || user.fullName],
-        ["Mobile number", personal.phone || user.phone],
-        ["Email address", personal.email || user.email],
-      ],
-      image: getProfilePhoto(profile, profilePhoto),
-    },
-    {
-      title: "Business details",
-      fields: [
-        ["Shop / business name", business.shopName || tailor.shopName],
-        ["Boutique description", business.description || tailor.description],
-        ["Services offered", formatTextList(business.services || tailor.services, ", ") || "Not provided"],
-        ["Pricing", business.pricing || tailor.pricing],
-        ["Years of experience", professional.experience ?? tailor.experience],
-        ["Specializations", professional.specializations || tailor.specializations?.join(", ")],
-      ],
-    },
-    {
-      title: "Business address",
-      fields: [
-        ["Address", address.businessAddress || tailor.address],
-        ["City", address.city || tailor.city],
-        ["District", address.district],
-        ["State", address.state || tailor.state],
-        ["PIN code", address.pincode || tailor.pincode],
-      ],
-    },
-  ];
+  const shopName = business.shopName || tailor.shopName || "Boutique profile";
+  const profileStatus = application.verificationStatus || tailor.verificationStatus || "Not submitted";
+  const serviceItems = profileList(business.services || tailor.services);
+  const specializationItems = profileList(professional.specializations || tailor.specializations);
+  const portfolioFiles = files.filter((file) => file.category === "portfolio_photo");
+  const interiorFiles = files.filter((file) => file.category === "shop_interior");
+  const shopFrontFiles = files.filter((file) => file.category === "shop_front");
+  const galleryCategories = new Set(["profile_photo", "portfolio_photo", "shop_interior", "shop_front"]);
+  const verificationFiles = files.filter((file) => !galleryCategories.has(file.category));
   const statusFields = [
     ["Application status", application.verificationStatus || "Not submitted"],
     ["Tailor profile status", tailor.verificationStatus || "Not available"],
@@ -575,24 +552,74 @@ function renderVerificationProfile(container, profile) {
     ["Submitted", formatDate(application.createdAt)],
     ["Last updated", formatDate(application.updatedAt)],
   ];
-  const statusHtml = renderSection("Verification status", statusFields);
-  const detailsHtml = sections.map((section) => renderSection(section.title, section.fields, section.image)).join("");
-  const filesHtml = files.length
-    ? files.map(renderFile).join("")
-    : `<p>No verification files have been uploaded.</p>`;
 
   container.innerHTML = `
-    ${statusHtml}
-    ${detailsHtml}
-    <section class="verification-detail-section">
-      <div class="verification-documents-heading">
-        <h2>Uploaded documents and photos</h2>
-        <button class="btn btn-secondary" type="button" data-edit-profile>
-          <i data-lucide="pencil"></i>Edit Profile
-        </button>
+    <div class="verification-profile-layout">
+      <header class="tailor-profile-hero">
+        <img class="tailor-profile-hero-photo" src="${escapeHtml(imageFallback(getProfilePhoto(profile, profilePhoto)))}" alt="${escapeHtml(shopName)} profile">
+        <div class="tailor-profile-hero-copy">
+          <span class="eyebrow">Boutique portfolio</span>
+          <h2>${escapeHtml(shopName)}</h2>
+          <p>${escapeHtml([address.city || tailor.city, address.state || tailor.state].filter(Boolean).join(", ") || "Location not provided")}</p>
+          ${business.description || tailor.description ? `<p>${escapeHtml(business.description || tailor.description)}</p>` : ""}
+          <span class="profile-verification-badge">${escapeHtml(profileStatus)}</span>
+          <div class="profile-heading-actions">
+            <button class="btn btn-primary" type="button" data-edit-profile>
+              <i data-lucide="pencil"></i>Edit Profile
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <section class="profile-page-section">
+        <div class="profile-section-heading">
+          <div><span class="eyebrow">Account standing</span><h2>Verification status</h2></div>
+        </div>
+        <div class="profile-status-grid">${renderProfileRows(statusFields)}</div>
+      </section>
+
+      <div class="tailor-profile-detail-grid">
+        ${renderProfileSection("Personal details", [
+          ["Full legal name", personal.fullName || user.fullName],
+          ["Mobile number", personal.phone || user.phone || tailor.phone],
+          ["Email address", personal.email || user.email],
+        ])}
+        ${renderProfileSection("Business details", [
+          ["Shop / business name", shopName],
+          ["Years of experience", professional.experience ?? tailor.experience],
+          ["Pricing", business.pricing || tailor.pricing],
+        ])}
+        ${renderProfileSection("Business address", [
+          ["Address", address.businessAddress || tailor.address || user.address],
+          ["City", address.city || tailor.city],
+          ["District", address.district],
+          ["State", address.state || tailor.state],
+          ["PIN code", address.pincode || tailor.pincode],
+        ])}
+        ${renderProfileChipSection("Services offered", serviceItems, "No services have been listed yet.")}
+        ${renderProfileChipSection("Specialisations", specializationItems, "No specialisations have been listed yet.")}
       </div>
-      <div class="verification-file-grid">${filesHtml}</div>
-    </section>
+
+      <div class="tailor-profile-detail-grid tailor-profile-gallery-grid">
+        ${renderProfileGallery("Previous stitching work", portfolioFiles, "No portfolio photos have been uploaded yet.")}
+        ${renderProfileGallery("Shop interior", interiorFiles, "No shop interior photo has been uploaded yet.")}
+        ${renderProfileGallery("Shop front", shopFrontFiles, "No shop front photo has been uploaded yet.")}
+      </div>
+
+      <section class="profile-page-section">
+        <div class="profile-section-heading">
+          <div><span class="eyebrow">Account documents</span><h2>Verification documents</h2></div>
+          <button class="btn btn-secondary" type="button" data-edit-profile>
+            <i data-lucide="pencil"></i>Edit documents
+          </button>
+        </div>
+        <div class="verification-file-grid">
+          ${verificationFiles.length
+            ? verificationFiles.map(renderFile).join("")
+            : `<p class="profile-empty-note">No verification documents have been uploaded.</p>`}
+        </div>
+      </section>
+    </div>
   `;
   if (window.lucide) window.lucide.createIcons();
 }
@@ -714,14 +741,52 @@ function readBlobAsDataUrl(blob) {
   });
 }
 
-function renderSection(title, fields, image = "") {
+function renderProfileSection(title, fields) {
+  return `<section class="profile-page-section">
+    <h2>${escapeHtml(title)}</h2>
+    ${renderProfileRows(fields)}
+  </section>`;
+}
+
+function renderProfileRows(fields) {
   const rows = fields.map(([label, value]) => `
-    <div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value ?? "Not provided")}</dd></div>
+    <div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value == null || value === "" ? "Not provided" : value)}</dd></div>
   `).join("");
-  const content = image
-    ? `<div class="personal-details-layout"><img src="${escapeHtml(imageFallback(image))}" alt="Tailor profile photo" class="admin-profile-image"><dl>${rows}</dl></div>`
-    : `<dl>${rows}</dl>`;
-  return `<section class="verification-detail-section"><h2>${escapeHtml(title)}</h2>${content}</section>`;
+  return `<dl class="profile-data-list">${rows}</dl>`;
+}
+
+function renderProfileChipSection(title, items, emptyMessage) {
+  return `<section class="profile-page-section">
+    <h2>${escapeHtml(title)}</h2>
+    ${items.length
+      ? `<ul class="profile-chip-list">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+      : `<p class="profile-empty-note">${escapeHtml(emptyMessage)}</p>`}
+  </section>`;
+}
+
+function renderProfileGallery(title, files, emptyMessage) {
+  const images = files.filter((file) => file.contentType?.startsWith("image/") && file.dataUrl);
+  return `<section class="profile-page-section">
+    <h2>${escapeHtml(title)}</h2>
+    ${images.length
+      ? `<div class="profile-gallery-grid">${images.map((file) => {
+        const fileName = file.fileName || title;
+        return `<figure class="profile-gallery-item">
+          <img src="${escapeHtml(imageFallback(file.dataUrl))}" alt="${escapeHtml(fileName)}" loading="lazy">
+          <figcaption>${escapeHtml(fileName)}</figcaption>
+        </figure>`;
+      }).join("")}</div>`
+      : `<p class="profile-empty-note">${escapeHtml(emptyMessage)}</p>`}
+  </section>`;
+}
+
+function profileList(value) {
+  const entries = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/[,\n]/)
+      : [];
+  return entries.map((entry) => String(entry).trim()).filter(Boolean);
 }
 
 function renderFile(file) {

@@ -12,18 +12,22 @@
  *
  * NOTE: Visual proportion aid only — not a validated virtual garment fitting engine.
  */
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/+esm";
+import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js/+esm";
 import { toCentimetres } from "./measurement-engine.js";
 
 export const AVATAR_MODELS = {
-  female: "models/female-avatar.glb",
-  male: "models/male-avatar.glb",
+  female: new URL("./models/female-avatar.glb", import.meta.url).href,
+  male: new URL("./models/male-avatar.glb", import.meta.url).href,
 };
 
 // Cache-buster so browsers immediately load the updated GLB files containing Bust/Waist/Hips morph targets
 const MODEL_CACHE_TAG = "morphs-v1";
+
+function normalizeMeasurementKey(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
 
 /**
  * Configurable baseline measurements (cm) and full-range delta span (cm at influence = +1.0)
@@ -244,30 +248,31 @@ export class StitchHubAvatarViewer {
       return { value: h, displayName: "Height", unit: "cm", cm: h };
     }
     const { measurements, unit } = this.state;
-    for (const name of def.aliases) {
-      const raw = measurements?.[name];
-      if (raw != null && raw !== "" && Number.isFinite(Number(raw)) && Number(raw) > 0) {
-        const value = Number(raw);
-        return {
-          value,
-          displayName: name,
-          unit,
-          cm: toCentimetres(value, unit),
-        };
-      }
-    }
-    return null;
+    const aliases = new Set(def.aliases.map(normalizeMeasurementKey));
+    const match = Object.entries(measurements || {}).find(([name, raw]) =>
+      aliases.has(normalizeMeasurementKey(name))
+      && raw !== null
+      && raw !== ""
+      && Number.isFinite(Number(raw))
+      && Number(raw) > 0,
+    );
+    if (!match) return null;
+    const [displayName, raw] = match;
+    const value = Number(raw);
+    return { value, displayName, unit, cm: toCentimetres(value, unit) };
   }
 
   _getCm(aliases, fallbackCm) {
     const { measurements, unit } = this.state;
-    for (const name of aliases) {
-      const raw = measurements?.[name];
-      if (raw != null && raw !== "" && Number.isFinite(Number(raw)) && Number(raw) > 0) {
-        return toCentimetres(Number(raw), unit);
-      }
-    }
-    return fallbackCm;
+    const normalizedAliases = new Set(aliases.map(normalizeMeasurementKey));
+    const match = Object.entries(measurements || {}).find(([name, raw]) =>
+      normalizedAliases.has(normalizeMeasurementKey(name))
+      && raw !== null
+      && raw !== ""
+      && Number.isFinite(Number(raw))
+      && Number(raw) > 0,
+    );
+    return match ? toCentimetres(Number(match[1]), unit) : fallbackCm;
   }
 
   _setNotice(text) {
@@ -514,7 +519,7 @@ export class StitchHubAvatarViewer {
       }
     } catch (err) {
       if (token !== this._loadToken || !this.avatarAssembly) return;
-      console.warn(`GLB model not found at ${modelPath}; using generic fallback mannequin.`, err);
+      console.warn(`Could not load the GLB avatar at ${modelPath}; using the interactive proportional fallback.`, err);
       this.mode = "fallback_parametric";
       this.morphTargetsApplied = 0;
       this.availableMorphCount = 0;
@@ -523,7 +528,7 @@ export class StitchHubAvatarViewer {
       this.avatarAssembly.add(this.avatarRoot);
       this._setBadge("Generic fallback avatar", "fallback");
       this._setNotice(
-        `Model file "${modelPath}" not found. Showing a generic proportional fallback avatar built from your measurements.`,
+        `The 3D model could not be loaded (${err?.message || "unknown model error"}). Showing an interactive proportional fallback built from available measurements.`,
       );
     } finally {
       if (token === this._loadToken && this.loadingEl) {
@@ -1507,5 +1512,28 @@ export class StitchHubAvatarViewer {
     this.controls.update();
     this._lastProjectionSig = "";
     this._updateFloatingLabels();
+  }
+
+  zoomIn() {
+    this._zoom(0.84);
+  }
+
+  zoomOut() {
+    this._zoom(1.19);
+  }
+
+  _zoom(factor) {
+    if (!this.camera || !this.controls) return;
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    const distance = THREE.MathUtils.clamp(
+      offset.length() * factor,
+      this.controls.minDistance,
+      this.controls.maxDistance,
+    );
+    this.camera.position.copy(
+      this.controls.target.clone().add(offset.normalize().multiplyScalar(distance)),
+    );
+    this.controls.update();
+    this._lastProjectionSig = "";
   }
 }
