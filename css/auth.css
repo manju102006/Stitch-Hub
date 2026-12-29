@@ -58,3 +58,81 @@ body.auth-page { min-height: 100vh; background: #f8f1f3; }
   .auth-art { display: none; }
   .auth-panel { min-height: 100vh; }
 }
+/* StitchHub sage green login banner */
+.auth-art {
+  position: relative;
+  background-image: url("../images/stitchhub-login-sage.png");
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+
+/* Remove extra text and overlays */
+.auth-art-copy {
+  display: none !important;
+}
+
+.auth-art::before,
+.auth-art::after {
+  display: none !important;
+}
+/* ==================================
+   STITCHHUB AUTH PAGE THEME
+   Login + Signup
+================================== */
+
+body.auth-page {
+  background: #f4f3e9 !important;
+  color: #263629;
+}
+
+.auth-layout {
+  background: #f4f3e9;
+}
+
+.auth-panel {
+  background: #f4f3e9 !important;
+}
+
+/* Sage green login and signup card */
+/* Seamless sage-ivory login and signup card */
+.auth-card {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  color: #263629;
+}
+
+/* Keep input fields soft and subtle */
+.auth-card input,
+.auth-card select,
+.auth-card textarea {
+  background: rgba(255, 255, 255, 0.45) !important;
+  border: 1px solid #dedfd2 !important;
+  color: #263629;
+}
+
+/* Keep labels readable */
+.auth-card label {
+  color: #455541;
+}
+.auth-card h2 {
+  color: #263629;
+}
+
+.auth-card p {
+  color: #687565;
+}
+
+/* Sage green primary buttons */
+.auth-card .btn-primary {
+  background: linear-gradient(135deg, #536b50, #829477);
+  color: #ffffff;
+}
+
+/* Links */
+.auth-card a {
+  color: #536b50;
+}

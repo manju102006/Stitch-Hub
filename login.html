@@ -5,21 +5,22 @@
   <title>Log in — StitchHub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/css/reset.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/auth.css">
-  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="./css/variables.css"><link rel="stylesheet" href="./css/reset.css"><link rel="stylesheet" href="./css/components.css"><link rel="stylesheet" href="./css/auth.css">
+  <link rel="stylesheet" href="./css/theme.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body class="auth-page" data-auth-redirect="true">
   <main class="auth-layout">
-    <aside class="auth-art"><div class="auth-art-copy"><span class="eyebrow" style="color:#f1cbd7">Welcome back</span><h1>Your style is in motion.</h1></div></aside>
+    <aside class="auth-art" aria-label="StitchHub tailoring studio">
+</aside>
     <section class="auth-panel">
       <div class="auth-card">
-        <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub <small>YOUR STYLE. OUR STITCH.</small></span></a>
+        <a class="brand" href="./index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub <small>YOUR STYLE. OUR STITCH.</small></span></a>
         <h2>Log in to your account</h2><p>Continue managing bookings, orders and tailoring services.</p>
         <form id="login-form" novalidate>
           <div class="field"><label for="login-email">Email address</label><input id="login-email" name="email" type="email" autocomplete="email" required></div>
           <div class="field"><label for="login-password">Password</label><div class="password-wrap"><input id="login-password" name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-target="login-password" aria-label="Show password"><i data-lucide="eye"></i></button></div></div>
-          <div class="auth-options"><span>Secure Firebase login</span><a href="/forgot-password.html">Forgot password?</a></div>
+          <div class="auth-options"><span>Secure Firebase login</span><a href="./forgot-password.html">Forgot password?</a></div>
           <button class="btn btn-primary btn-block" type="submit">Log in <i data-lucide="arrow-right"></i></button>
         </form>
         <div class="auth-divider"><span>or continue with</span></div>
