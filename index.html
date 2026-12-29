@@ -9,11 +9,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/variables.css">
-  <link rel="stylesheet" href="/css/reset.css">
-  <link rel="stylesheet" href="/css/components.css">
-  <link rel="stylesheet" href="/css/public.css">
-  <link rel="stylesheet" href="/css/theme.css">
+ <link rel="stylesheet" href="./css/variables.css">
+<link rel="stylesheet" href="./css/reset.css">
+<link rel="stylesheet" href="./css/components.css">
+<link rel="stylesheet" href="./css/public.css">
+  <link rel="stylesheet" href="./css/theme.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body data-page="home">
@@ -27,8 +27,8 @@
           <h1>Custom style,<br><em>perfectly stitched.</em></h1>
           <p>Discover trusted tailors, boutiques and designers near you. Share measurements, choose a design and follow every stitch from booking to delivery.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="/find-tailors.html"><i data-lucide="search"></i> Explore tailors</a>
-            <a class="btn btn-secondary" href="/signup.html?role=tailor"><i data-lucide="store"></i> Register your business</a>
+            <a class="btn btn-primary" href="./find-tailors.html"><i data-lucide="search"></i> Explore tailors</a>
+            <a class="btn btn-secondary" href="./signup.html?role=tailor"><i data-lucide="store"></i> Register your business</a>
           </div>
         </div>
         <div class="hero-visual" aria-label="Custom fashion by a verified tailor">
@@ -270,16 +270,24 @@
   <footer class="site-footer" data-site-footer></footer>
 
   <script type="module">
-    import { renderHeader, renderFooter, loadFeaturedTailors, setupNewsletter, setupSearch } from "/js/public.js";
-    import { loadHomeLatestDesigns } from "/js/home-designs.js";
-    import { attachImageFallback } from "/js/utils.js";
-    renderHeader();
-    renderFooter();
-    setupNewsletter();
-    setupSearch();
-    loadFeaturedTailors(document.querySelector("#featured-tailors"));
-    loadHomeLatestDesigns();
-    attachImageFallback();
-  </script>
+  import {
+    renderHeader,
+    renderFooter,
+    loadFeaturedTailors,
+    setupNewsletter,
+    setupSearch
+  } from "./js/public.js";
+
+  import { loadHomeLatestDesigns } from "./js/home-designs.js";
+  import { attachImageFallback } from "./js/utils.js";
+
+  renderHeader();
+  renderFooter();
+  setupNewsletter();
+  setupSearch();
+  loadFeaturedTailors(document.querySelector("#featured-tailors"));
+  loadHomeLatestDesigns();
+  attachImageFallback();
+</script>
 </body>
 </html>
