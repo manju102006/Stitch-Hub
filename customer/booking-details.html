@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Booking Details — StitchHub</title>
+  <meta name="payment-api-base-url" content="https://stitchhub-qfpa.onrender.com">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/portal-pages.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body data-portal-page="customer-booking-details" data-portal-title="Booking Details">
+  <main class="portal-layout">
+    <aside class="portal-sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <nav class="portal-nav"></nav>
+      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
+    </aside>
+    <section class="portal-main">
+      <header class="portal-topbar"></header>
+      <div class="portal-content">
+        <span class="eyebrow">Order information</span>
+        <h1>Booking Details</h1>
+        <p>Review the booking, measurement snapshot, quotation and order progress.</p>
+        <div id="portal-page-status" role="status" aria-live="polite">Loading booking…</div>
+        <div id="portalPageContent">
+          <div id="bookingDetailsContent"></div>
+          <section id="delivery-confirmation-section" class="portal-page-card" aria-labelledby="delivery-confirmation-heading" hidden>
+            <h2 id="delivery-confirmation-heading">Delivery Confirmation</h2>
+            <p id="delivery-confirmation-message">Your order has been delivered. Please inspect your dress and confirm within 3 days.</p>
+            <p id="delivery-initialization-notice" class="portal-page-note" hidden></p>
+            <dl>
+              <div><dt>Delivery status</dt><dd id="delivery-status">—</dd></div>
+              <div><dt>Acceptance status</dt><dd id="delivery-acceptance-status">—</dd></div>
+              <div><dt>Delivery date</dt><dd id="delivery-date">—</dd></div>
+              <div><dt>72-hour acceptance deadline</dt><dd id="delivery-acceptance-deadline">—</dd></div>
+              <div><dt>Remaining time</dt><dd id="delivery-remaining-time">—</dd></div>
+            </dl>
+            <div class="portal-page-actions">
+              <button id="confirmDeliveryAcceptanceBtn" class="btn btn-primary" type="button" data-confirm-delivery hidden>Confirm Delivery &amp; Accept Order</button>
+              <button id="reportDeliveryIssueBtn" class="btn btn-secondary" type="button" data-report-delivery hidden>Report Delivery Issue</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { initPortal } from "/js/portal.js";
+    import { initPortalPage } from "/js/portal-pages.js";
+    initPortal("customer");
+    initPortalPage();
+  </script>
+</body>
+</html>

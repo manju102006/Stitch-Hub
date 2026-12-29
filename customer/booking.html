@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create tailoring booking — StitchHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body>
+  <main class="portal-layout">
+    <aside class="portal-sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <nav class="portal-nav">
+        <a href="/customer/dashboard.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+        <a href="/find-tailors.html"><i data-lucide="search"></i>Find Tailors</a>
+        <a href="/customer/measurements.html"><i data-lucide="ruler"></i>My 3D Measurements</a>
+        <a class="active" href="#"><i data-lucide="calendar-plus"></i>New Booking</a>
+      </nav>
+      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
+    </aside>
+    <section class="portal-main">
+      <header class="portal-topbar">
+        <button class="icon-btn portal-mobile-menu" data-mobile-menu aria-label="Open menu"><i data-lucide="menu"></i></button>
+        <strong>Create booking</strong>
+        <div class="portal-user"><div class="portal-avatar"><i data-lucide="user"></i></div><strong data-profile-name>Loading...</strong></div>
+      </header>
+      <div class="portal-content">
+        <div class="section-heading">
+          <div><span class="eyebrow">Tailoring request</span><h1>Request a custom garment</h1></div>
+          <a class="btn btn-secondary" href="/customer/find-tailors.html">Change tailor</a>
+        </div>
+       <article class="portal-panel" id="selected-tailor"
+  style="margin-bottom:18px">
+  <p style="color:var(--muted)">Loading selected tailor...</p>
+</article>
+<article class="portal-panel" id="selected-tailor" style="margin-bottom:18px">
+  <p style="color:var(--muted)">Loading selected tailor...</p>
+</article>
+
+<!-- Tailor Availability -->
+<article class="portal-panel" id="tailor-availability-panel"
+         style="margin-bottom:18px">
+
+  <span class="eyebrow">TAILOR SCHEDULE</span>
+
+  <h2>
+    <i data-lucide="calendar-days"></i>
+    Tailor Availability
+  </h2>
+
+  <div id="tailor-availability-info" style="margin-top:15px">
+    Loading tailor availability...
+  </div>
+
+</article>
+</article>
+        <article class="portal-panel" id="selected-tailor"
+  style="margin-bottom:18px">
+  <p style="color:var(--muted)">Loading selected tailor...</p>
+</article>
+        <article class="portal-panel" id="selected-design" style="margin-bottom:18px" hidden>
+          <p style="color:var(--muted)">Loading selected design...</p>
+        </article>
+        <article class="portal-panel booking-customer-profile" id="bookingCustomerProfile" style="margin-bottom:18px" hidden>
+          <div class="booking-customer-profile-heading">
+            <div><span class="eyebrow">Order contact details</span><h2>Customer profile details</h2></div>
+            <a class="btn btn-secondary" href="/customer/profile.html">Update profile</a>
+          </div>
+          <p>These details from your profile will be included with this booking and shared with the selected tailor.</p>
+          <dl class="booking-details" id="bookingCustomerProfileDetails"></dl>
+        </article>
+        <article class="portal-panel">
+          <form id="booking-form" novalidate>
+            <input type="hidden" name="tailorId">
+            <div class="form-grid">
+              
+              <div class="field"><label for="dressType">Dress type *</label><select id="dressType" name="dressType" required><option value="">Select dress type</option><option>Blouse</option><option>Chudi</option><option>Salwar Suit</option><option>Lehenga</option><option>Kurti</option><option>Shirt</option><option>Pants</option><option>Saree</option><option>Bridal Wear</option><option>Other</option></select></div>
+              <div class="field"><label for="fabricType">Fabric type *</label><input id="fabricType" name="fabricType" placeholder="Cotton, silk, georgette..." required></div>
+              <div class="field"><label for="colour">Colour *</label><input id="colour" name="colour" required></div>
+              <div class="field"><label for="quantity">Quantity *</label><input id="quantity" name="quantity" type="number" min="1" max="20" value="1" required></div>
+              <div class="field"><label for="budget">Estimated budget (INR, optional)</label><input id="budget" name="budget" type="number" min="0" step="1"></div>
+              <div class="field"><label for="deliveryDate">Expected delivery date *</label><input id="deliveryDate" name="deliveryDate" type="date" required></div>
+              <div class="field"><label for="sleeveType">Sleeve type</label><input id="sleeveType" name="sleeveType" placeholder="Sleeveless, elbow length..."></div>
+              <div class="field"><label for="neckDesign">Neck design</label><input id="neckDesign" name="neckDesign" placeholder="Boat neck, round neck..."></div>
+              <div class="field">
+                <label for="measurementProfile">Measurement profile *</label>
+                <select id="measurementProfile" name="measurementProfile" required><option value="">Select saved measurements</option></select>
+                <div id="measurementSelectionHelp" style="font-size:.82rem;color:var(--muted)">
+                  <a href="/customer/measurements.html" id="createMeasurementLink">Create a measurement profile</a>
+                </div>
+                <div id="measurementPreview" class="measurement-preview" hidden></div>
+              </div>
+              <div class="field full"><label for="requirements">Additional requirements</label><textarea id="requirements" name="requirements" maxlength="1000" placeholder="Fit, lining, embroidery or other instructions"></textarea></div>
+              <section class="field full fabric-arrangement-form">
+                <div><span class="eyebrow">Fabric Arrangement</span><h2>Arrange your fabric</h2></div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="fabricProvider">Who will provide the fabric? *</label>
+                    <select id="fabricProvider" name="fabricProvider" required>
+                      <option value="">Select fabric provider</option>
+                      <option value="Customer">Customer</option>
+                      <option value="Boutique">Tailor provides fabric</option>
+                    </select>
+                  </div>
+                  <div class="field full fabric-customer-details" data-customer-fabric-details hidden>
+                    <span class="eyebrow">Customer fabric details</span>
+                    <div class="form-grid">
+                      <div class="field"><label for="customerFabricName">Fabric name *</label><input id="customerFabricName" name="customerFabricName" maxlength="100" placeholder="Cotton, silk, georgette..."></div>
+                      <div class="field"><label for="customerFabricColour">Fabric colour *</label><input id="customerFabricColour" name="customerFabricColour" maxlength="80"></div>
+                      <div class="field"><label for="customerFabricQuantity">Fabric quantity *</label><input id="customerFabricQuantity" name="customerFabricQuantity" type="number" min="0.01" step="0.01"></div>
+                      <div class="field"><label for="customerFabricUnit">Unit *</label><select id="customerFabricUnit" name="customerFabricUnit"><option value="">Select unit</option><option value="metre">Metre</option><option value="yard">Yard</option><option value="kilogram">Kilogram</option><option value="piece">Piece</option><option value="roll">Roll</option><option value="other">Other</option></select></div>
+                      <div class="field"><label for="expectedHandoverDate">Expected fabric handover date *</label><input id="expectedHandoverDate" name="expectedHandoverDate" type="date"></div>
+                      <div class="field full"><label for="customerFabricDescription">Fabric description *</label><textarea id="customerFabricDescription" name="customerFabricDescription" maxlength="500" placeholder="Describe the fabric, pattern, quality or special handling notes"></textarea></div>
+                      <div class="field full"><label for="customerFabricPhotos">Fabric photos (optional)</label><input id="customerFabricPhotos" name="customerFabricPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple><small>Upload up to 5 JPG, PNG or WebP photos, maximum 5 MB each.</small></div>
+                    </div>
+                  </div>
+                  <div class="field full" data-tailor-fabric-note hidden>
+                    <p class="fabric-arrangement-information">The tailor will track fabric sourcing and procurement separately from customer handover.</p>
+                  </div>
+                  <div class="field" data-fabric-method-field hidden>
+                    <label for="fabricMethod">How will you hand over the fabric? *</label>
+                    <select id="fabricMethod" name="fabricMethod">
+                      <option value="">Select handover method</option>
+                      <option value="Visit Boutique">Visit Boutique – Customer brings fabric to the shop</option>
+                      <option value="Boutique Pickup">Boutique Pickup – Tailor arranges collection</option>
+                      <option value="Courier Delivery">Courier Delivery – Customer sends fabric by courier</option>
+                    </select>
+                  </div>
+                  <div class="field full fabric-arrangement-information" data-fabric-visit hidden>
+                    <strong>Visit Boutique</strong>
+                    <div><b>Boutique address</b><p data-boutique-address></p></div>
+                    <div><b>Instructions</b><p data-boutique-instructions></p></div>
+                  </div>
+                  <div class="field full" data-fabric-pickup hidden>
+                    <div class="form-grid">
+                      <div class="field"><label for="pickupAddress">Pickup address *</label><textarea id="pickupAddress" name="pickupAddress" maxlength="500"></textarea></div>
+                      <div class="field"><label for="preferredPickupDate">Preferred pickup date *</label><input id="preferredPickupDate" name="preferredPickupDate" type="date"></div>
+                      <div class="field"><label for="pickupContactNumber">Contact number *</label><input id="pickupContactNumber" name="pickupContactNumber" type="tel" maxlength="20" autocomplete="tel"></div>
+                      <div class="field"><label for="pickupNotes">Pickup notes</label><textarea id="pickupNotes" name="pickupNotes" maxlength="500"></textarea></div>
+                    </div>
+                  </div>
+                  <div class="field full" data-fabric-courier hidden>
+                    <div class="form-grid">
+                      <div class="field"><label for="courierCompany">Courier company *</label><input id="courierCompany" name="courierCompany" maxlength="100"></div>
+                      <div class="field"><label for="trackingNumber">Tracking number (optional until dispatched)</label><input id="trackingNumber" name="trackingNumber" maxlength="100"></div>
+                      <div class="field"><label for="dispatchDate">Dispatch date *</label><input id="dispatchDate" name="dispatchDate" type="date"></div>
+                      <div class="field"><label for="courierNotes">Courier notes</label><textarea id="courierNotes" name="courierNotes" maxlength="500"></textarea></div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <div class="field full"><label for="referenceUrl">Reference image URL (optional)</label><input id="referenceUrl" name="referenceUrl" type="url" placeholder="https://example.com/reference.jpg"></div>
+              <div class="field full">
+                <label for="referenceFile">Reference image file (optional)</label>
+                <input id="referenceFile" name="referenceFile" type="file" accept="image/jpeg,image/png,image/webp">
+                <small style="color:var(--muted)">JPEG, PNG or WebP; compressed to approximately 250 KB or less.</small>
+                <div id="referencePreview" style="margin-top:12px"></div>
+                <button id="removeReference" class="btn btn-secondary" type="button" hidden>Remove image</button>
+              </div>
+              <div class="field full"><button class="btn btn-primary" type="submit">Submit booking <i data-lucide="calendar-check"></i></button></div>
+            </div>
+          </form>
+        </article>
+      </div>
+    </section>
+  </main>
+  <script type="module">import { initPortal } from "/js/portal.js"; import { setupBookingPage } from "/js/booking.js"; initPortal("customer"); setupBookingPage();</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: stitchhub-payments
+    runtime: node
+    rootDir: payment-backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>My Designs — StitchHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/portal-pages.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body data-portal-title="My Designs">
+  <main class="portal-layout">
+    <aside class="portal-sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <nav class="portal-nav"></nav>
+      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
+    </aside>
+    <section class="portal-main">
+      <header class="portal-topbar"></header>
+      <div class="portal-content">
+        <div class="section-heading">
+          <div><span class="eyebrow">Portfolio management</span><h1>My Designs</h1><p>Upload, edit, publish and manage the designs shown in the customer gallery.</p></div>
+        </div>
+        <section class="portal-panel tailor-design-manager">
+          <form id="tailorDesignForm" class="tailor-design-form">
+            <div class="form-grid">
+              <div class="field"><label for="designTitle">Design Title *</label><input id="designTitle" name="title" type="text" maxlength="100" required></div>
+              <div class="field"><label for="designCategory">Category *</label><select id="designCategory" name="category" required>
+                <option value="">Select category</option>
+                <option value="Blouse">Blouse</option><option value="Chudithar">Chudithar</option><option value="Kurti">Kurti</option>
+                <option value="Lehenga">Lehenga</option><option value="Salwar Suit">Salwar Suit</option><option value="Saree">Saree</option>
+                <option value="Bridal Wear">Bridal Wear</option><option value="Western Wear">Western Wear</option><option value="Kids Wear">Kids Wear</option>
+                <option value="Mens Wear">Men's Wear</option><option value="Traditional Wear">Traditional Wear</option><option value="Other">Other</option>
+              </select></div>
+              <div class="field"><label for="designDressType">Dress Type</label><input id="designDressType" name="dressType" type="text"></div>
+              <div class="field"><label for="designFabric">Fabric Type</label><input id="designFabric" name="fabricType" type="text"></div>
+              <div class="field"><label for="designColour">Colour</label><input id="designColour" name="colour" type="text"></div>
+              <div class="field"><label for="designPrice">Starting Price (₹)</label><input id="designPrice" name="startingPrice" type="number" min="0" step="1"></div>
+              <div class="field full"><label for="designDescription">Description</label><textarea id="designDescription" name="description" rows="3" maxlength="1000"></textarea></div>
+              <div class="field full">
+                <label for="designImage">Design Photograph *</label>
+                <input id="designImage" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+                <small>Choose a JPG, PNG or WebP image. It is compressed and saved in Firestore.</small>
+                <img id="tailorDesignPreview" class="tailor-design-form-preview" alt="Design preview" hidden>
+              </div>
+              <div class="field full"><label class="tailor-design-publish"><input type="checkbox" name="public" checked>Publish this design in the customer gallery</label></div>
+            </div>
+            <p id="tailorDesignMessage" class="section-description">Images are compressed and saved in Firestore.</p>
+            <div class="tailor-design-form-actions">
+              <button class="btn btn-primary" type="submit">Save Design</button>
+              <button class="btn btn-secondary" type="button" data-design-cancel hidden>Cancel Edit</button>
+            </div>
+          </form>
+          <hr>
+          <h3>My Uploaded Designs</h3>
+          <div id="tailorDesignList" class="tailor-design-list"><p>Loading your designs...</p></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { initPortal } from "/js/portal.js";
+    import { initTailorDesigns } from "/js/tailor-designs.js";
+    initPortal("tailor");
+    initTailorDesigns();
+  </script>
+</body>
+</html>

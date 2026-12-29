@@ -1,0 +1,50 @@
+
+# Firebase local files
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+functions-debug.log
+.firebaserc.local
+
+# Dependencies
+node_modules/
+functions/node_modules/
+payment-backend/node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Firebase Admin credentials
+service-account*.json
+*-firebase-adminsdk-*.json
+*private-key*.json
+*private_key*.json
+
+# Certificates and keys
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Backup and secret files
+*.backup
+*.bak
+*credential*backup*
+*secret*backup*
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build files
+dist/
+build/
+coverage/
+
+# Logs
+*.log

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin Dashboard — StitchHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/portal-pages.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body data-portal-title="Dashboard">
+  <main class="portal-layout">
+    <aside class="portal-sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <nav class="portal-nav"></nav>
+      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
+    </aside>
+    <section class="portal-main">
+      <header class="portal-topbar"></header>
+      <div class="portal-content">
+        <div class="section-heading">
+          <div><span class="eyebrow">Platform overview</span><h1>Dashboard</h1><p>Live marketplace totals and recent activity from Firestore.</p></div>
+          <button class="btn btn-secondary" id="admin-dashboard-refresh" type="button"><i data-lucide="refresh-cw"></i>Refresh</button>
+        </div>
+        <p id="admin-dashboard-status" role="status" hidden></p>
+        <div class="portal-grid">
+          <article class="stat-card"><span>Total customers</span><strong id="admin-customers">—</strong></article>
+          <article class="stat-card"><span>Registered tailors</span><strong id="admin-tailors">—</strong></article>
+          <article class="stat-card"><span>Pending verifications</span><strong id="admin-pending-verifications">—</strong></article>
+          <article class="stat-card"><span>Approved tailors</span><strong id="admin-approved-tailors">—</strong></article>
+          <article class="stat-card"><span>Rejected applications</span><strong id="admin-rejected-tailors">—</strong></article>
+          <article class="stat-card"><span>Total bookings</span><strong id="admin-bookings">—</strong></article>
+          <article class="stat-card"><span>Active orders</span><strong id="admin-active-orders">—</strong></article>
+          <article class="stat-card"><span>Completed orders</span><strong id="admin-completed-orders">—</strong></article>
+          <article class="stat-card"><span>Verified payments</span><strong id="admin-verified-payments">—</strong></article>
+          <article class="stat-card"><span>Total advance payments</span><strong id="admin-advance-payments">—</strong></article>
+          <article class="stat-card"><span>Outstanding balances</span><strong id="admin-outstanding">—</strong></article>
+        </div>
+        <div class="admin-chart-grid">
+          <article class="admin-chart">
+            <span class="eyebrow">Last 6 months</span>
+            <h2>Monthly bookings</h2>
+            <div id="admin-monthly-bookings" class="admin-chart-bars"></div>
+          </article>
+          <article class="admin-chart">
+            <span class="eyebrow">Last 6 months</span>
+            <h2>Monthly revenue</h2>
+            <div id="admin-monthly-revenue" class="admin-chart-bars"></div>
+          </article>
+          <article class="admin-chart">
+            <span class="eyebrow">Current records</span>
+            <h2>Order status distribution</h2>
+            <div id="admin-order-status" class="admin-status-grid"></div>
+          </article>
+          <article class="admin-chart">
+            <span class="eyebrow">Last 6 months</span>
+            <h2>Customer and tailor growth</h2>
+            <div id="admin-growth" class="admin-chart-bars"></div>
+          </article>
+        </div>
+        <section class="portal-panel" style="margin-top:18px">
+          <div class="booking-section-header">
+            <div><span class="eyebrow">Latest records</span><h2>Recent platform activity</h2></div>
+          </div>
+          <div id="admin-recent-activity" class="portal-page-card-grid"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { initPortal } from "/js/portal.js";
+    import { initAdminOverview } from "/js/admin-overview.js";
+    initPortal("admin");
+    initAdminOverview();
+  </script>
+</body>
+</html>

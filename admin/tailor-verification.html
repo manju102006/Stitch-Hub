@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tailor Verification — StitchHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/portal-pages.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body data-admin-page="verification" data-portal-title="Tailor Verification">
+  <main class="portal-layout">
+    <aside class="portal-sidebar"><a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a><nav class="portal-nav"></nav><div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div></aside>
+    <section class="portal-main">
+      <header class="portal-topbar"></header>
+      <div class="portal-content">
+        <span class="eyebrow">Application review</span><h1>Tailor Verification</h1>
+        <p>Review existing tailor registrations and submitted verification documents.</p>
+        <div id="admin-page-status" role="status" aria-live="polite">Loading applications…</div><div id="adminPageContent"></div>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { initPortal } from "/js/portal.js";
+    import { initAdminPage } from "/js/admin-pages.js";
+    initPortal("admin");
+    initAdminPage(document.body.dataset.adminPage);
+  </script>
+</body>
+</html>

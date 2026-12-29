@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Find verified tailors — StitchHub</title><link rel="icon" type="image/png" href="/images/logo.png"><link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/css/reset.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/public.css"><link rel="stylesheet" href="/css/public-pages.css"><link rel="stylesheet" href="/css/theme.css"><script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script></head>
+<body data-page="tailors">
+<header class="site-header" data-site-header></header>
+<main><section class="page-hero"><div class="container"><span class="eyebrow">Verified professionals</span><h1>Find your perfect tailor</h1><p>Search approved boutiques and independent tailoring professionals by location, craft and rating.</p></div></section>
+<section class="section"><div class="container">
+<form class="filter-bar" id="tailor-filters">
+<input name="name" aria-label="Tailor name" placeholder="Tailor or shop name">
+<input name="location" aria-label="City or state" placeholder="City or state">
+<select name="category" aria-label="Category"><option value="">All approved specializations</option></select>
+<select name="rating" aria-label="Minimum rating"><option value="0">Any rating</option><option value="4">4+ stars</option><option value="4.5">4.5+ stars</option></select>
+<select name="sort" aria-label="Sort"><option value="rating">Highest rated</option><option value="reviews">Most reviewed</option></select>
+<button class="btn btn-primary" type="submit"><i data-lucide="search"></i> Search</button>
+</form>
+<div class="tailor-grid" id="discover-tailors"></div>
+</div></section></main><footer class="site-footer" data-site-footer></footer>
+<script type="module">import "/js/public-pages.js"; import { setupDiscoverTailors } from "/js/public.js"; setupDiscoverTailors();</script>
+</body></html>

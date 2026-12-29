@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Find Tailors — StitchHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/public.css">
+  <link rel="stylesheet" href="/css/public-pages.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body data-portal-title="Find Tailors">
+  <main class="portal-layout">
+    <aside class="portal-sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <nav class="portal-nav"></nav>
+      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
+    </aside>
+    <section class="portal-main">
+      <header class="portal-topbar"></header>
+      <div class="portal-content">
+        <div class="section-heading">
+          <div><span class="eyebrow">Verified professionals</span><h1>Find Tailors</h1><p>Search approved boutiques and tailoring professionals by location, specialization and rating.</p></div>
+        </div>
+        <form class="filter-bar" id="tailor-filters">
+          <input name="name" aria-label="Tailor name" placeholder="Tailor or shop name">
+          <input name="location" aria-label="City or state" placeholder="City or state">
+          <select name="category" aria-label="Specialization"><option value="">All approved specializations</option></select>
+          <select name="rating" aria-label="Minimum rating"><option value="0">Any rating</option><option value="4">4+ stars</option><option value="4.5">4.5+ stars</option></select>
+          <select name="sort" aria-label="Sort"><option value="rating">Highest rated</option><option value="reviews">Most reviewed</option></select>
+          <button class="btn btn-primary" type="submit"><i data-lucide="search"></i>Search</button>
+        </form>
+        <div class="tailor-grid" id="discover-tailors"></div>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { initPortal } from "/js/portal.js";
+    import { setupDiscoverTailors } from "/js/public.js";
+    initPortal("customer");
+    setupDiscoverTailors({ profileBasePath: "/customer/tailor-details.html" });
+  </script>
+</body>
+</html>

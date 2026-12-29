@@ -1,0 +1,124 @@
+
+/* ===== STITCHHUB GLOBAL THEME ===== */
+
+body {
+    background: #f7f7f1;
+    color: #26352d;
+}
+
+/* Main sections */
+.hero,
+.page-hero {
+    background: var(--soft-gradient);
+}
+
+/* Gradient banners */
+.why-strip,
+.cta-banner {
+    background: var(--brand-gradient);
+    color: #fff;
+}
+
+.cta-banner h2,
+.why-strip h2 {
+    color: #fff;
+}
+
+/* Buttons */
+.btn-primary,
+.brand-mark {
+    background: var(--brand-gradient);
+    color: #fff;
+    border: none;
+}
+
+.btn-primary:hover {
+    filter: brightness(1.08);
+}
+
+/* Navigation */
+.site-header {
+    background: rgba(251, 245, 250, 0.95);
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+    color: #506b58;
+}
+
+/* Cards */
+.card,
+.category-card,
+.tailor-card,
+.design-card,
+.portal-panel,
+.stat-card {
+    background: #fff;
+    border-color: #e8ebe3;
+}
+
+/* Card hover */
+.category-card:hover,
+.tailor-card:hover {
+    border-color: #849487;
+    box-shadow: var(--shadow-lg);
+}
+
+/* Headings and highlights */
+h1 em,
+.plan-price,
+.portal-content h1,
+.portal-content h2 {
+    color: #506b58;
+}
+
+/* Inputs */
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #506b58;
+    outline-color: #849487;
+}
+
+/* Sidebar */
+.portal-sidebar {
+    background: linear-gradient(
+        180deg,
+        #425d49,
+        #506b58,
+        #506b58
+    );
+}
+
+.portal-nav a:hover,
+.portal-nav a.active {
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+}
+
+/* Portal background */
+.portal-layout {
+    background: #f7f7f1;
+}
+
+/* Footer */
+.site-footer {
+    background: linear-gradient(
+        135deg,
+        #425d49,
+        #506b58,
+        #506b58
+    );
+}
+
+/* Badges and icons */
+.category-icon,
+.step-number {
+    background: #e0e8dd;
+    color: #506b58;
+}
+
+/* Mobile navigation */
+.mobile-drawer {
+    background: #f7f7f1;
+}

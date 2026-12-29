@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>My profile — StitchHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body>
+  <main class="portal-layout">
+    <aside class="portal-sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <nav class="portal-nav">
+        <a href="/tailor/dashboard.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+        <a class="active" href="/tailor/profile.html"><i data-lucide="user-round"></i>View Profile</a>
+        <a href="/tailor/verification.html"><i data-lucide="badge-check"></i>Verification</a>
+        <a href="/index.html"><i data-lucide="house"></i>Public website</a>
+      </nav>
+      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
+    </aside>
+    <section class="portal-main">
+      <header class="portal-topbar">
+        <button class="icon-btn portal-mobile-menu" data-mobile-zmenu aria-label="Open menu"><i data-lucide="menu"></i></button>
+        <strong>Tailor portal</strong>
+        <div class="portal-user"><div class="portal-avatar"><i data-lucide="store"></i></div><strong data-profile-name>Loading...</strong></div>
+      </header>
+      <div class="portal-content">
+        <div class="section-heading">
+          <div><span class="eyebrow">Your tailor account</span><h1>My Profile</h1></div>
+          <div class="profile-heading-actions">
+            <button class="btn btn-primary" type="button" data-edit-profile hidden><i data-lucide="pencil"></i>Edit Profile</button>
+            <a class="btn btn-secondary" href="/tailor/dashboard.html"><i data-lucide="arrow-left"></i>Dashboard</a>
+          </div>
+        </div>
+        <div id="verification-profile" class="portal-panel">
+          <div class="skeleton" style="height:260px"></div>
+        </div>
+        <section id="bank-account-information" class="portal-panel" aria-labelledby="bank-details-heading">
+          <div class="section-heading">
+            <div><span class="eyebrow">Payout beneficiary</span><h2 id="bank-details-heading">Bank Account Information</h2></div>
+            <strong id="tailor-bank-verification-status" class="booking-status">Loading…</strong>
+          </div>
+          <form id="tailor-bank-details-form" class="tailor-profile-form">
+            <div class="form-grid">
+              <div class="field"><label for="tailor-bank-account-holder">Account holder name</label><input id="tailor-bank-account-holder" name="accountHolderName" maxlength="120" required></div>
+              <div class="field"><label for="tailor-bank-name">Bank name</label><input id="tailor-bank-name" name="bankName" maxlength="120" required></div>
+              <div class="field"><label for="tailor-bank-account-number">Account number</label><input id="tailor-bank-account-number" name="accountNumber" inputmode="numeric" pattern="[0-9]{9,18}" autocomplete="off" required></div>
+              <div class="field"><label for="tailor-bank-confirm-account-number">Confirm account number</label><input id="tailor-bank-confirm-account-number" name="confirmAccountNumber" inputmode="numeric" pattern="[0-9]{9,18}" autocomplete="off" required></div>
+              <div class="field"><label for="tailor-bank-ifsc">IFSC code</label><input id="tailor-bank-ifsc" name="ifsc" maxlength="11" pattern="[A-Z]{4}0[A-Z0-9]{6}" required></div>
+            </div>
+            <p id="tailor-bank-message" class="tailor-profile-form-message" role="status" aria-live="polite"></p>
+            <button class="btn btn-primary" type="submit">Save / Update Bank Details</button>
+          </form>
+        </section>
+        <section class="portal-panel" aria-labelledby="custom-specialization-heading">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">Marketplace categories</span>
+              <h2 id="custom-specialization-heading">Request a custom specialization</h2>
+              <p>Submit a specialization that is not available in the existing list for administrator review.</p>
+            </div>
+          </div>
+          <form id="specialization-request-form" class="tailor-profile-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="specialization-request-name">Specialization name</label>
+                <input id="specialization-request-name" name="specializationName" type="text" minlength="3" maxlength="60" required>
+              </div>
+              <div class="field full">
+                <label for="specialization-request-description">Description</label>
+                <textarea id="specialization-request-description" name="description" maxlength="300" placeholder="Describe the craft or service this specialization covers."></textarea>
+              </div>
+              <div class="field">
+                <label for="specialization-request-group">Specialisation group</label>
+                <select id="specialization-request-group" name="group" required>
+                  <option value="">Select a group</option>
+                  <option>Traditional Wear</option>
+                  <option>Designer Wear</option>
+                  <option>Bridal Wear</option>
+                  <option>Embroidery &amp; Handwork</option>
+                  <option>Other Expertise</option>
+                </select>
+              </div>
+            </div>
+            <p id="specialization-request-message" class="tailor-profile-form-message" role="status" aria-live="polite"></p>
+            <button class="btn btn-primary" type="submit"><i data-lucide="send"></i>Submit request</button>
+          </form>
+          <div class="specialization-request-history">
+            <h3>Your requests</h3>
+            <div id="my-specialization-requests" aria-live="polite">
+              <p>Loading requests...</p>
+            </div>
+          </div>
+        </section>
+        <form id="edit-tailor-profile" class="portal-panel tailor-profile-form" hidden>
+          <div class="tailor-profile-form-heading">
+            <div>
+              <span class="eyebrow">Keep your information current</span>
+              <h2>Edit Profile</h2>
+            </div>
+            <img class="tailor-profile-photo-preview" data-profile-photo-preview alt="Profile photo preview">
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="profile-full-name">Full name</label>
+              <input id="profile-full-name" name="fullName" type="text" autocomplete="name" maxlength="120" required>
+            </div>
+            <div class="field">
+              <label for="profile-email">Email address</label>
+              <input id="profile-email" name="email" type="email" autocomplete="email" readonly>
+              <small>To change your sign-in email, update it in your account settings.</small>
+            </div>
+            <div class="field">
+              <label for="profile-phone">Mobile number</label>
+              <input id="profile-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="16" required>
+            </div>
+            <div class="field full identity-verification">
+              <h3>Identity verification</h3>
+              <p>Only the last four Aadhaar digits are stored. Do not enter or upload a full Aadhaar number or document.</p>
+              <label for="profile-aadhaar-last-four">Last four Aadhaar digits</label>
+              <input id="profile-aadhaar-last-four" name="aadhaarLastFour" type="text" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required>
+              <label class="identity-consent">
+                <input type="checkbox" name="identityConsent" required>
+                <span>I consent to StitchHub storing these last four digits for identity verification.</span>
+              </label>
+            </div>
+            <div class="field">
+              <label for="profile-shop-name">Shop / business name</label>
+              <input id="profile-shop-name" name="shopName" type="text" autocomplete="organization" maxlength="120" required>
+            </div>
+            <div class="field">
+              <label for="profile-experience">Years of experience</label>
+              <input id="profile-experience" name="experience" type="number" min="0" max="60" required>
+            </div>
+            <div class="field full">
+              <label>Specialisations *</label>
+              <div id="profile-specialization-options"
+                class="specialization-selector"
+                aria-describedby="profile-specializations-hint"></div>
+              <input type="hidden" name="specializations">
+              <small id="profile-specializations-hint">Select one or more approved specialisations.</small>
+            </div>
+            <div class="field full">
+              <label for="profile-services">Services offered</label>
+              <textarea id="profile-services" name="services" maxlength="1500" aria-describedby="profile-services-hint"></textarea>
+              <small id="profile-services-hint">Enter one service per line.</small>
+            </div>
+            <div class="field full">
+              <label for="profile-pricing">Pricing</label>
+              <textarea id="profile-pricing" name="pricing" maxlength="1500" aria-describedby="profile-pricing-hint"></textarea>
+              <small id="profile-pricing-hint">Add prices or ranges, one service per line. Customers will see this on your public profile.</small>
+            </div>
+            <div class="field full">
+              <label for="profile-description">Boutique description</label>
+              <textarea id="profile-description" name="description" maxlength="1000"></textarea>
+            </div>
+            <div class="field full">
+              <label for="profile-business-address">Business address</label>
+              <input id="profile-business-address" name="businessAddress" type="text" autocomplete="street-address" maxlength="300" required>
+            </div>
+            <div class="field">
+              <label for="profile-city">City</label>
+              <input id="profile-city" name="city" type="text" autocomplete="address-level2" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="profile-district">District</label>
+              <input id="profile-district" name="district" type="text" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="profile-state">State</label>
+              <input id="profile-state" name="state" type="text" autocomplete="address-level1" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="profile-pincode">PIN code</label>
+              <input id="profile-pincode" name="pincode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" pattern="[1-9][0-9]{5}" required aria-describedby="profile-pincode-hint">
+              <small id="profile-pincode-hint">Enter a 6-digit Indian PIN code.</small>
+            </div>
+              <div class="field full profile-document-field">
+                <label>Profile photo</label>
+                <div data-current-documents="profile_photo" class="profile-document-current"></div>
+                <label for="profile-photo">Choose a replacement photo</label>
+                <input id="profile-photo" name="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp">
+                <small>JPEG, PNG or WebP, up to 5 MB.</small>
+                <span data-selected-files="profile_photo" class="profile-document-selection" aria-live="polite"></span>
+              </div>
+              <div class="field profile-document-field">
+                <label>Shop front photo *</label>
+                <div data-current-documents="shop_front" class="profile-document-current"></div>
+                <label for="profile-shop-front">Choose replacement photo</label>
+                <input id="profile-shop-front" name="shopFront" type="file" accept="image/jpeg,image/png,image/webp">
+                <small>JPEG, PNG or WebP.</small>
+                <span data-selected-files="shop_front" class="profile-document-selection" aria-live="polite"></span>
+              </div>
+              <div class="field profile-document-field">
+                <label>Shop interior photo *</label>
+                <div data-current-documents="shop_interior" class="profile-document-current"></div>
+                <label for="profile-shop-interior">Choose replacement photo</label>
+                <input id="profile-shop-interior" name="shopInterior" type="file" accept="image/jpeg,image/png,image/webp">
+                <small>JPEG, PNG or WebP.</small>
+                <span data-selected-files="shop_interior" class="profile-document-selection" aria-live="polite"></span>
+              </div>
+              <div class="field profile-document-field">
+                <label>GST certificate (optional)</label>
+                <div data-current-documents="gst_certificate" class="profile-document-current"></div>
+                <label for="profile-gst-certificate">Add certificates</label>
+                <input id="profile-gst-certificate" name="gstCertificate" type="file" accept="image/jpeg,image/png,application/pdf" multiple>
+                <small>Add JPEG, PNG or PDF files up to 256 KB each.</small>
+                <span data-selected-files="gst_certificate" class="profile-document-selection" aria-live="polite"></span>
+              </div>
+              <div class="field profile-document-field">
+                <label>Udyam certificate (optional)</label>
+                <div data-current-documents="udyam_certificate" class="profile-document-current"></div>
+                <label for="profile-udyam-certificate">Add certificates</label>
+                <input id="profile-udyam-certificate" name="udyamCertificate" type="file" accept="image/jpeg,image/png,application/pdf" multiple>
+                <small>Add JPEG, PNG or PDF files up to 256 KB each.</small>
+                <span data-selected-files="udyam_certificate" class="profile-document-selection" aria-live="polite"></span>
+              </div>
+              <div class="field full profile-document-field">
+                <label>Previous stitching work photos *</label>
+                <div data-current-documents="portfolio_photo" class="profile-document-current"></div>
+                <label for="profile-portfolio-photos">Add portfolio photos</label>
+                <input id="profile-portfolio-photos" name="portfolioPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                <small>Add photos without replacing current ones. Keep 3 to 5 total; remove individual photos below, or replace the full portfolio.</small>
+                <span data-selected-files="portfolio_photo" class="profile-document-selection" aria-live="polite"></span>
+                <label class="profile-document-remove">
+                  <input type="checkbox" name="replacePortfolio" data-replace-portfolio>
+                  Replace current portfolio with selected photos
+                </label>
+              </div>
+              <div class="field profile-document-field">
+                <label>Experience certificate (optional)</label>
+                <div data-current-documents="experience_certificate" class="profile-document-current"></div>
+                <label for="profile-experience-certificate">Add certificates</label>
+                <input id="profile-experience-certificate" name="experienceCertificate" type="file" accept="image/jpeg,image/png,application/pdf" multiple>
+                <small>Add JPEG, PNG or PDF files up to 256 KB each.</small>
+                <span data-selected-files="experience_certificate" class="profile-document-selection" aria-live="polite"></span>
+              </div>
+              <div class="field profile-document-field">
+                <label>Address proof (optional)</label>
+                <div data-current-documents="address_proof" class="profile-document-current"></div>
+                <label for="profile-address-proof">Add address proofs</label>
+                <input id="profile-address-proof" name="addressProof" type="file" accept="image/jpeg,image/png,application/pdf" multiple>
+                <small>Add JPEG, PNG or PDF files up to 256 KB each. Do not upload Aadhaar documents.</small>
+                <span data-selected-files="address_proof" class="profile-document-selection" aria-live="polite"></span>
+              </div>
+              <label class="field full profile-edit-declaration">
+                <input type="checkbox" name="declaration" required>
+                <span>I confirm that the information and documents are genuine and belong to me or my business.</span>
+              </label>
+              <p class="field full profile-review-notice">Changes to an approved profile will temporarily hide its public listing while an administrator reviews the updated details and documents.</p>
+            </div>
+          <p class="tailor-profile-form-message" data-profile-form-message role="status" aria-live="polite"></p>
+          <div class="tailor-profile-form-actions">
+            <button class="btn btn-primary" type="submit" data-save-profile><i data-lucide="save"></i>Save Changes</button>
+            <button class="btn btn-secondary" type="button" data-cancel-profile>Cancel</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { initPortal } from "/js/portal.js";
+    import { loadTailorVerificationProfile } from "/js/tailor-profile.js";
+    import { initSpecializationRequest } from "/js/specialization-requests.js";
+    import { initTailorBankDetails } from "/js/tailor-bank-details.js";
+    initPortal("tailor");
+    loadTailorVerificationProfile();
+    initSpecializationRequest();
+    initTailorBankDetails();
+  </script>
+</body>
+</html>

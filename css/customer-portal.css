@@ -1,0 +1,388 @@
+.customer-portal .portal-layout {
+  grid-template-columns: 248px minmax(0, 1fr);
+}
+
+.customer-portal .portal-sidebar {
+  position: fixed;
+  z-index: 100;
+  width: 248px;
+  transition: width .18s ease, transform .18s ease;
+}
+
+.customer-portal .portal-main {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.customer-portal .portal-layout.sidebar-collapsed {
+  grid-template-columns: 80px minmax(0, 1fr);
+}
+
+.customer-portal .portal-layout.sidebar-collapsed .portal-sidebar {
+  width: 80px;
+  padding-inline: 12px;
+}
+
+.customer-portal .portal-layout.sidebar-collapsed .portal-sidebar .brand > span:last-child,
+.customer-portal .portal-layout.sidebar-collapsed .portal-nav-group-label,
+.customer-portal .portal-layout.sidebar-collapsed .portal-nav a span,
+.customer-portal .portal-layout.sidebar-collapsed .portal-sidebar-bottom .btn {
+  display: none;
+}
+
+.customer-portal .portal-layout.sidebar-collapsed .portal-sidebar .brand {
+  justify-content: center;
+  margin-inline: 0;
+}
+
+.customer-portal .portal-layout.sidebar-collapsed .portal-nav a {
+  justify-content: center;
+  padding-inline: 10px;
+}
+
+.customer-portal .portal-layout.sidebar-collapsed .portal-sidebar-bottom {
+  display: flex;
+  justify-content: center;
+}
+
+.customer-portal .portal-nav {
+  display: grid;
+  gap: 18px;
+  padding-block: 2px;
+}
+
+.customer-portal .portal-nav-group {
+  display: grid;
+  gap: 4px;
+}
+
+.customer-portal .portal-nav-group-label {
+  padding: 0 12px 6px;
+  color: #a99aa1;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.customer-portal .portal-nav a {
+  min-height: 42px;
+}
+
+.customer-portal .portal-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  height: 76px;
+  padding: 0 24px;
+}
+
+.customer-portal .portal-topbar-left,
+.customer-portal .portal-topbar-actions,
+.customer-portal .portal-profile-button {
+  display: flex;
+  align-items: center;
+}
+
+.customer-portal .portal-topbar-left {
+  gap: 12px;
+  min-width: 0;
+}
+
+.customer-portal .portal-topbar-actions {
+  gap: 12px;
+}
+
+.customer-portal .portal-page-heading {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.customer-portal .portal-page-heading > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+}
+
+.customer-portal .portal-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: .72rem;
+}
+
+.customer-portal .portal-breadcrumb i {
+  width: 12px;
+  height: 12px;
+}
+
+.customer-portal .portal-notification-link {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+}
+
+.customer-portal .portal-notification-link:hover {
+  background: #f6f1f3;
+}
+
+.customer-portal .portal-profile-menu {
+  position: relative;
+}
+
+.customer-portal .portal-profile-button {
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  padding: 5px;
+  text-align: left;
+}
+
+.customer-portal .portal-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #713b55;
+  color: #fff;
+}
+
+.customer-portal .portal-profile-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.customer-portal .portal-profile-copy strong,
+.customer-portal .portal-profile-copy small {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customer-portal .portal-profile-copy small {
+  color: var(--muted);
+  font-size: .72rem;
+}
+
+.customer-portal .portal-profile-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 210px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 18px 45px rgba(36, 26, 32, .14);
+}
+
+.customer-portal .portal-profile-dropdown a,
+.customer-portal .portal-profile-dropdown button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.customer-portal .portal-profile-dropdown a:hover,
+.customer-portal .portal-profile-dropdown button:hover {
+  background: #f6f1f3;
+}
+
+.customer-portal .portal-profile-dropdown i {
+  width: 17px;
+  height: 17px;
+}
+
+.customer-portal .customer-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+
+.customer-portal .customer-quick-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--text);
+  text-decoration: none;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+.customer-portal .customer-quick-action:hover {
+  transform: translateY(-2px);
+  border-color: #d8c4cc;
+  box-shadow: 0 10px 25px rgba(36, 26, 32, .07);
+}
+
+.customer-portal .customer-quick-action i {
+  width: 22px;
+  height: 22px;
+  color: #713b55;
+}
+
+.customer-portal .customer-tailor-extra {
+  display: grid;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.customer-portal .customer-tailor-design-grid,
+.customer-portal .customer-tailor-review-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.customer-portal .customer-tailor-design-card,
+.customer-portal .customer-tailor-review-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.customer-portal .customer-tailor-design-card img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.customer-portal .customer-booking-progress {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.customer-portal .customer-booking-progress li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.customer-portal .customer-booking-progress li > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: #fff;
+  font-size: .76rem;
+  font-weight: 800;
+}
+
+.customer-portal .customer-booking-progress li.complete > span,
+.customer-portal .customer-booking-progress li.current > span {
+  border-color: #713b55;
+  background: #713b55;
+  color: #fff;
+}
+
+.customer-portal .customer-booking-progress li.current strong {
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  .customer-portal .portal-layout,
+  .customer-portal .portal-layout.sidebar-collapsed {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-portal .portal-main {
+    grid-column: 1;
+  }
+
+  .customer-portal .portal-sidebar,
+  .customer-portal .portal-layout.sidebar-collapsed .portal-sidebar {
+    width: 248px;
+    padding: 22px 16px;
+    transform: translateX(-100%);
+  }
+
+  .customer-portal .portal-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .customer-portal .portal-layout.sidebar-collapsed .portal-sidebar .brand > span:last-child,
+  .customer-portal .portal-layout.sidebar-collapsed .portal-nav-group-label,
+  .customer-portal .portal-layout.sidebar-collapsed .portal-nav a span,
+  .customer-portal .portal-layout.sidebar-collapsed .portal-sidebar-bottom .btn {
+    display: initial;
+  }
+
+  .customer-portal .portal-layout.sidebar-collapsed .portal-nav a {
+    justify-content: flex-start;
+    padding-inline: 12px;
+  }
+
+  .customer-portal .portal-sidebar-toggle {
+    display: none;
+  }
+
+  .customer-portal .portal-topbar {
+    height: 68px;
+    padding: 0 14px;
+  }
+
+  .customer-portal .portal-profile-copy,
+  .customer-portal .portal-profile-button > i {
+    display: none;
+  }
+
+  .customer-portal .customer-quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .customer-portal .customer-tailor-design-grid,
+  .customer-portal .customer-tailor-review-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .customer-portal .portal-page-heading {
+    display: none;
+  }
+
+  .customer-portal .portal-topbar-actions {
+    gap: 6px;
+  }
+
+  .customer-portal .customer-quick-actions,
+  .customer-portal .customer-tailor-design-grid,
+  .customer-portal .customer-tailor-review-grid {
+    grid-template-columns: 1fr;
+  }
+}

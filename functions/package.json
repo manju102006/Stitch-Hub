@@ -1,0 +1,23 @@
+{
+  "name": "stitchhub-functions",
+  "private": true,
+  "main": "index.js",
+  "engines": { "node": "20" },
+  "scripts": {
+    "serve": "firebase emulators:start --only functions",
+    "deploy": "firebase deploy --only functions",
+    "test:push-worker": "node --test test/push-notifications.test.js",
+    "test:admin-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore \"node test/admin-approval-rules.test.js\"",
+    "test:notifications-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore,functions \"node test/notifications-workflow.test.js\"",
+    "test:delivery-scheduler-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore,functions \"node test/delivery-scheduler.test.js\"",
+    "test:fabric-tracking-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore,storage \"node test/fabric-tracking-rules.test.js\"",
+    "test:quotation-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore,functions \"node test/quotation-workflow.test.js\"",
+    "test:webhook-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only firestore,functions \"node test/razorpay-webhook.test.js\"",
+    "test:messaging-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore \"node test/messaging-rules.test.js\"",
+    "test:measurements-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore \"node test/measurement-profiles-rules.test.js\""
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^6.1.1"
+  }
+}

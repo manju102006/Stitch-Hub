@@ -1,0 +1,407 @@
+.tailor-portal .portal-layout {
+  grid-template-columns: 248px minmax(0, 1fr);
+}
+
+.tailor-portal .portal-sidebar {
+  position: fixed;
+  z-index: 100;
+  width: 248px;
+  transition: width .18s ease, transform .18s ease;
+}
+
+.tailor-portal .portal-main {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.tailor-portal .portal-layout.sidebar-collapsed {
+  grid-template-columns: 80px minmax(0, 1fr);
+}
+
+.tailor-portal .portal-layout.sidebar-collapsed .portal-sidebar {
+  width: 80px;
+  padding-inline: 12px;
+}
+
+.tailor-portal .portal-layout.sidebar-collapsed .portal-sidebar .brand > span:last-child,
+.tailor-portal .portal-layout.sidebar-collapsed .portal-nav-group-label,
+.tailor-portal .portal-layout.sidebar-collapsed .portal-nav a span,
+.tailor-portal .portal-layout.sidebar-collapsed .portal-sidebar-bottom .btn {
+  display: none;
+}
+
+.tailor-portal .portal-layout.sidebar-collapsed .portal-sidebar .brand {
+  justify-content: center;
+  margin-inline: 0;
+}
+
+.tailor-portal .portal-layout.sidebar-collapsed .portal-nav a {
+  justify-content: center;
+  padding-inline: 10px;
+}
+
+.tailor-portal .portal-nav {
+  display: grid;
+  gap: 18px;
+  padding-block: 2px;
+}
+
+.tailor-portal .portal-nav-group {
+  display: grid;
+  gap: 4px;
+}
+
+.tailor-portal .portal-nav-group-label {
+  padding: 0 12px 6px;
+  color: #a99aa1;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.tailor-portal .portal-nav a {
+  min-height: 42px;
+}
+
+.tailor-portal .portal-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  height: 76px;
+  padding: 0 24px;
+}
+
+.tailor-portal .portal-topbar-left,
+.tailor-portal .portal-topbar-actions,
+.tailor-portal .portal-profile-button {
+  display: flex;
+  align-items: center;
+}
+
+.tailor-portal .portal-topbar-left {
+  gap: 12px;
+  min-width: 0;
+}
+
+.tailor-portal .portal-topbar-actions {
+  gap: 12px;
+}
+
+.tailor-portal .portal-page-heading {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tailor-portal .portal-page-heading > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+}
+
+.tailor-portal .portal-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: .72rem;
+}
+
+.tailor-portal .portal-breadcrumb i {
+  width: 12px;
+  height: 12px;
+}
+
+.tailor-portal .portal-notification-link {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+}
+
+.tailor-portal .portal-notification-link:hover {
+  background: #f6f1f3;
+}
+
+.tailor-portal .portal-profile-menu {
+  position: relative;
+}
+
+.tailor-portal .portal-profile-button {
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  padding: 5px;
+  text-align: left;
+}
+
+.tailor-portal .portal-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #713b55;
+  color: #fff;
+}
+
+.tailor-portal .portal-profile-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tailor-portal .portal-profile-copy strong,
+.tailor-portal .portal-profile-copy small {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tailor-portal .portal-profile-copy small {
+  color: var(--muted);
+  font-size: .72rem;
+}
+
+.tailor-portal .portal-profile-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 210px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 18px 45px rgba(36, 26, 32, .14);
+}
+
+.tailor-portal .portal-profile-dropdown a,
+.tailor-portal .portal-profile-dropdown button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tailor-portal .portal-profile-dropdown a:hover,
+.tailor-portal .portal-profile-dropdown button:hover {
+  background: #f6f1f3;
+}
+
+.tailor-portal .portal-profile-dropdown i {
+  width: 17px;
+  height: 17px;
+}
+
+.tailor-portal .tailor-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+
+.tailor-portal .tailor-quick-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--text);
+  text-decoration: none;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+.tailor-portal .tailor-quick-action:hover {
+  transform: translateY(-2px);
+  border-color: #d8c4cc;
+  box-shadow: 0 10px 25px rgba(36, 26, 32, .07);
+}
+
+.tailor-portal .tailor-quick-action i {
+  width: 22px;
+  height: 22px;
+  color: #713b55;
+}
+
+.tailor-portal .tailor-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.tailor-portal .tailor-dashboard-list {
+  display: grid;
+  gap: 12px;
+}
+
+.tailor-portal .tailor-dashboard-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.tailor-portal .tailor-dashboard-item strong,
+.tailor-portal .tailor-dashboard-item span {
+  display: block;
+}
+
+.tailor-portal .tailor-dashboard-item span {
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.tailor-portal .tailor-page-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.tailor-portal .tailor-page-toolbar select,
+.tailor-portal .tailor-page-toolbar input {
+  max-width: 280px;
+}
+
+.tailor-portal .tailor-order-progress {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tailor-portal .tailor-order-progress li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.tailor-portal .tailor-order-progress li > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: #fff;
+  font-size: .76rem;
+  font-weight: 800;
+}
+
+.tailor-portal .tailor-order-progress li.complete > span,
+.tailor-portal .tailor-order-progress li.current > span {
+  border-color: #713b55;
+  background: #713b55;
+  color: #fff;
+}
+
+.tailor-portal .tailor-order-progress li.current strong {
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  .tailor-portal .portal-layout,
+  .tailor-portal .portal-layout.sidebar-collapsed {
+    grid-template-columns: 1fr;
+  }
+
+  .tailor-portal .portal-main {
+    grid-column: 1;
+  }
+
+  .tailor-portal .portal-sidebar,
+  .tailor-portal .portal-layout.sidebar-collapsed .portal-sidebar {
+    width: 248px;
+    padding: 22px 16px;
+    transform: translateX(-100%);
+  }
+
+  .tailor-portal .portal-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .tailor-portal .portal-layout.sidebar-collapsed .portal-sidebar .brand > span:last-child,
+  .tailor-portal .portal-layout.sidebar-collapsed .portal-nav-group-label,
+  .tailor-portal .portal-layout.sidebar-collapsed .portal-nav a span,
+  .tailor-portal .portal-layout.sidebar-collapsed .portal-sidebar-bottom .btn {
+    display: initial;
+  }
+
+  .tailor-portal .portal-layout.sidebar-collapsed .portal-nav a {
+    justify-content: flex-start;
+    padding-inline: 12px;
+  }
+
+  .tailor-portal .portal-sidebar-toggle {
+    display: none;
+  }
+
+  .tailor-portal .portal-topbar {
+    height: 68px;
+    padding: 0 14px;
+  }
+
+  .tailor-portal .portal-profile-copy,
+  .tailor-portal .portal-profile-button > i {
+    display: none;
+  }
+
+  .tailor-portal .tailor-quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tailor-portal .tailor-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .tailor-portal .portal-page-heading {
+    display: none;
+  }
+
+  .tailor-portal .portal-topbar-actions {
+    gap: 6px;
+  }
+
+  .tailor-portal .tailor-quick-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .tailor-portal .tailor-page-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .tailor-portal .tailor-page-toolbar select,
+  .tailor-portal .tailor-page-toolbar input {
+    max-width: none;
+  }
+}

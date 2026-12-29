@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>My Bookings — StitchHub</title>
+  <meta name="payment-api-base-url" content="https://stitchhub-qfpa.onrender.com">
+  <link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/css/reset.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/portal.css"><link rel="stylesheet" href="/css/portal-pages.css"><link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body data-portal-page="customer-bookings">
+  <main class="portal-layout"><aside class="portal-sidebar"><a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a><nav class="portal-nav"><a href="/customer/dashboard.html"><i data-lucide="layout-dashboard"></i>Dashboard</a></nav><div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button">Log out</button></div></aside>
+    <section class="portal-main"><header class="portal-topbar"><button class="icon-btn portal-mobile-menu" data-mobile-menu aria-label="Open menu"><i data-lucide="menu"></i></button><strong>Customer portal</strong><strong data-profile-name>Loading…</strong></header>
+      <div class="portal-content"><span class="eyebrow">Orders</span><h1>My Bookings</h1><p>Review your booking requests and active tailoring orders.</p><div id="portal-page-status" role="status" aria-live="polite">Loading bookings…</div><div id="portalPageContent"></div></div>
+    </section>
+  </main><script type="module">import { initPortal } from "/js/portal.js";import { initPortalPage } from "/js/portal-pages.js";initPortal("customer");initPortalPage();</script>
+</body>
+</html>

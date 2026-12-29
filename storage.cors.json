@@ -1,0 +1,18 @@
+[
+  {
+    "origin": [
+      "http://localhost:5000",
+      "http://127.0.0.1:5000",
+      "https://stitch-hub-7890a.web.app",
+      "https://stitch-hub-7890a.firebaseapp.com"
+    ],
+    "method": ["GET", "HEAD", "POST", "PUT", "DELETE"],
+    "responseHeader": [
+      "Content-Type",
+      "Authorization",
+      "x-goog-meta-trackingid",
+      "x-goog-meta-uploaderid"
+    ],
+    "maxAgeSeconds": 3600
+  }
+]

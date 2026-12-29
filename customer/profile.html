@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Profile — StitchHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body>
+  <main class="portal-layout">
+    <aside class="portal-sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <nav class="portal-nav">
+        <a href="/customer/dashboard.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+        <a class="active" href="/customer/profile.html"><i data-lucide="user-round"></i>View Profile</a>
+        <a href="/find-tailors.html"><i data-lucide="search"></i>Find tailors</a>
+        <a href="/customer/measurements.html"><i data-lucide="ruler"></i>My 3D Measurements</a>
+      </nav>
+      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
+    </aside>
+    <section class="portal-main">
+      <header class="portal-topbar">
+        <button class="icon-btn portal-mobile-menu" data-mobile-menu aria-label="Open menu"><i data-lucide="menu"></i></button>
+        <strong>Customer portal</strong>
+        <div class="portal-user"><div class="portal-avatar"><i data-lucide="user"></i></div><strong data-profile-name>Loading...</strong></div>
+      </header>
+      <div class="portal-content">
+        <div class="section-heading">
+          <div><span class="eyebrow">Account settings</span><h1>My Profile</h1></div>
+          <button class="btn btn-primary" id="editCustomerProfile" type="button" disabled><i data-lucide="pencil"></i>Edit Profile</button>
+        </div>
+        <p class="customer-profile-status" id="customerProfileStatus" role="status" aria-live="polite">Loading your profile...</p>
+        <article class="portal-panel customer-profile-view" id="customerProfileView" hidden>
+          <div class="customer-profile-summary">
+            <img class="customer-profile-photo" id="customerProfilePhoto" alt="Customer profile photo">
+            <div><span class="eyebrow">Personal information</span><h2 id="customerProfileName"></h2><p id="customerProfileEmail"></p></div>
+          </div>
+          <dl class="customer-profile-details">
+            <div><dt>Phone number</dt><dd id="customerProfilePhone"></dd></div>
+            <div><dt>Address</dt><dd id="customerProfileAddress"></dd></div>
+            <div><dt>City</dt><dd id="customerProfileCity"></dd></div>
+            <div><dt>State</dt><dd id="customerProfileState"></dd></div>
+            <div><dt>Pincode</dt><dd id="customerProfilePincode"></dd></div>
+            <div><dt>Account created</dt><dd id="customerProfileCreated"></dd></div>
+            <div><dt>Role</dt><dd id="customerProfileRole"></dd></div>
+          </dl>
+        </article>
+        <form class="portal-panel customer-profile-form" id="customerProfileForm" hidden>
+          <div class="tailor-profile-form-heading">
+            <div><span class="eyebrow">Account settings</span><h2>Edit Profile</h2></div>
+            <img class="tailor-profile-photo-preview" id="customerProfilePhotoPreview" alt="Profile photo preview">
+          </div>
+          <div class="form-grid">
+            <div class="field"><label for="customerFullName">Full name *</label><input id="customerFullName" name="fullName" type="text" maxlength="100" required></div>
+            <div class="field"><label for="customerEmail">Email</label><input id="customerEmail" name="email" type="email" readonly></div>
+            <div class="field"><label for="customerPhone">Phone number</label><input id="customerPhone" name="phone" type="tel" maxlength="20" autocomplete="tel"></div>
+            <div class="field"><label for="customerAddress">Address</label><input id="customerAddress" name="address" type="text" maxlength="200" autocomplete="street-address"></div>
+            <div class="field"><label for="customerCity">City</label><input id="customerCity" name="city" type="text" maxlength="80" autocomplete="address-level2"></div>
+            <div class="field"><label for="customerState">State</label><input id="customerState" name="state" type="text" maxlength="80" autocomplete="address-level1"></div>
+            <div class="field"><label for="customerPincode">Pincode</label><input id="customerPincode" name="pincode" type="text" maxlength="12" autocomplete="postal-code"></div>
+            <div class="field full"><label for="customerProfilePhotoInput">Profile photo</label><input id="customerProfilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG or WebP; saved securely with your profile (maximum 250 KB after compression).</small><button class="btn btn-secondary" id="removeCustomerPhoto" type="button" hidden>Remove photo</button></div>
+          </div>
+          <p class="tailor-profile-form-message" id="customerProfileFormMessage" role="status" aria-live="polite"></p>
+          <div class="tailor-profile-form-actions">
+            <button class="btn btn-primary" id="saveCustomerProfile" type="submit"><i data-lucide="save"></i>Save Changes</button>
+            <button class="btn btn-secondary" id="cancelCustomerProfileEdit" type="button">Cancel</button>
+          </div>
+        </form>
+        <section class="portal-panel customer-measurements-panel">
+          <div class="customer-measurements-heading"><div><span class="eyebrow">Saved measurement profiles</span><h2>My 3D Measurements</h2></div><a class="btn btn-secondary" href="/customer/measurements.html">Manage measurements <i data-lucide="arrow-right"></i></a></div>
+          <div class="customer-measurement-summary-grid" id="customerMeasurementProfiles"><div class="skeleton" style="height:100px"></div></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { initPortal } from "/js/portal.js";
+    import { loadCustomerProfile } from "/js/customer-profile.js";
+    initPortal("customer");
+    loadCustomerProfile();
+  </script>
+</body>
+</html>

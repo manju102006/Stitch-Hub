@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Tailor profile — StitchHub</title>
+        <link rel="stylesheet" href="/css/variables.css">
+        <link rel="stylesheet" href="/css/reset.css">
+        <link rel="stylesheet" href="/css/components.css">
+        <link rel="stylesheet" href="/css/public.css">
+        <link rel="stylesheet" href="/css/public-pages.css">
+        <link rel="stylesheet" href="/css/theme.css">
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+    </head>
+<body>
+    <header class="site-header" data-site-header>
+    </header>
+    <main>
+        <section class="section">
+            <div class="container" id="tailor-profile">
+                <div class="card" style="padding:24px">
+                    <div class="skeleton" style="height:420px">
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer class="site-footer" data-site-footer>
+    </footer>
+<script type="module">
+
+import "/js/public-pages.js";
+
+import { auth, db, isFirebaseConfigured } from "/js/firebase-config.js";
+
+import {
+  doc,
+  getDoc,
+  collection,
+  getDocs,
+  query,
+  where
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+import {
+  imageFallback,
+  escapeHtml,
+  attachImageFallback
+} from "/js/utils.js";
+import { loadTailorProfilePhoto } from "/js/public.js";
+import {
+  loadApprovedSpecializations,
+  resolveSpecializationNames
+} from "/js/specialization-selection.js";
+
+const id = new URLSearchParams(location.search).get("id");
+
+const container = document.querySelector("#tailor-profile");
+
+if (!isFirebaseConfigured || !id) {
+  container.innerHTML = `
+    <div class="empty-state">
+      <h3>Tailor profile unavailable</h3>
+      <p>Connect Firebase and open a profile from Find Tailors.</p>
+    </div>
+  `;
+} else {
+  try {
+    const snapshot = await getDoc(doc(db, "tailors", id));
+
+    if (!snapshot.exists() ||
+        snapshot.data().verificationStatus !== "approved") {
+
+      container.innerHTML = `
+        <div class="empty-state">
+          <h3>Tailor not available</h3>
+        </div>
+      `;
+    } else {
+      const t = snapshot.data();
+      let approvedSpecializations = [];
+      try {
+        approvedSpecializations = await loadApprovedSpecializations();
+      } catch (error) {
+        console.error("Could not load approved specializations:", error);
+      }
+      const specializationNames =
+        resolveSpecializationNames(t, approvedSpecializations);
+      
+      const profileImage =
+        t.profileImageUrl || await loadTailorProfilePhoto(t.ownerId || id);
+
+      container.innerHTML = `
+        <div class="profile-hero">
+
+          <img
+            src="${escapeHtml(imageFallback(profileImage))}"
+            alt="${escapeHtml(t.shopName)}"
+          >
+
+          <div class="profile-copy">
+
+            <span class="badge">Verified tailor</span>
+
+            <h1>${escapeHtml(t.shopName || "Tailoring studio")}</h1>
+
+            <p>
+              ${escapeHtml([
+                t.address,
+                t.city,
+                t.state,
+                t.pincode
+              ].filter(Boolean).join(", "))}
+            </p>
+
+            <p>${escapeHtml(t.description || "")}</p>
+
+            <p>
+              ${Number(t.experience || 0)} years experience
+              · ★ ${Number(t.rating || 0).toFixed(1)}
+            </p>
+
+            <a class="btn btn-primary"
+               id="booking-action"
+               href="#">
+               <i data-lucide="calendar-plus"></i>
+               Checking account...
+            </a>
+
+            <a class="btn btn-secondary"
+               id="chat-action"
+               href="#"
+               hidden>
+               <i data-lucide="message-circle"></i>
+               Chat with tailor
+            </a>
+
+          </div>
+
+        <section class="tailor-verification-panel"
+                 aria-labelledby="verification-heading">
+
+          <div class="verification-heading">
+            <i data-lucide="shield-check"></i>
+            <div>
+              <h2 id="verification-heading">
+                Tailor Verification Details
+              </h2>
+              <p>Verification information reviewed by StitchHub.</p>
+            </div>
+          </div>
+
+          <div class="verification-status">
+            <i data-lucide="badge-check"></i>
+            <div>
+              <strong>Verified Tailor</strong>
+              <span>Profile approved by StitchHub admin</span>
+            </div>
+          </div>
+
+          <div class="verification-grid">
+
+            <div class="verification-item">
+              <span>Shop Name</span>
+              <strong>${escapeHtml(t.shopName || "Not provided")}</strong>
+            </div>
+
+            <div class="verification-item">
+              <span>Contact Number</span>
+              <strong>${escapeHtml(t.phone || "Not provided")}</strong>
+            </div>
+
+            <div class="verification-item">
+              <span>Email Address</span>
+              <strong>${escapeHtml(t.email || "Not provided")}</strong>
+            </div>
+
+            <div class="verification-item">
+              <span>Experience</span>
+              <strong>${Number(t.experience || 0)} years</strong>
+            </div>
+
+            <div class="verification-item">
+              <span>Specialization</span>
+              <strong>              ${escapeHtml(
+                specializationNames.join(", ") || "Not provided"
+              )}</strong>
+            </div>
+
+            <div class="verification-item">
+              <span>Services Offered</span>
+              <strong>${escapeHtml(
+                Array.isArray(t.services)
+                  ? t.services.join(", ")
+                  : t.services || "Not provided"
+              )}</strong>
+            </div>
+
+            <div class="verification-item">
+              <span>Pricing</span>
+              <strong>${escapeHtml(t.pricing || "Not provided")}</strong>
+            </div>
+
+            <div class="verification-item">
+              <span>Business Address</span>
+              <strong>${escapeHtml([
+                t.address,
+                t.city,
+                t.state,
+                t.pincode
+              ].filter(Boolean).join(", ") || "Not provided")}</strong>
+            </div>
+
+          </div>
+
+          <p class="verification-note">
+            This tailor's profile has been reviewed and approved
+            by the StitchHub administration team.
+          </p>
+
+        </section>
+
+          
+        </div>
+
+        <section class="tailor-photo-gallery" aria-label="Tailor shop and portfolio photos">
+          <article class="tailor-photo-card">
+            <h2>Shop Front Photo</h2>
+            <div class="tailor-photo-content" data-photo-category="shop_front" aria-live="polite">
+              <p class="tailor-photo-state">Loading photo...</p>
+            </div>
+          </article>
+          <article class="tailor-photo-card">
+            <h2>Shop Interior Photo</h2>
+            <div class="tailor-photo-content" data-photo-category="shop_interior" aria-live="polite">
+              <p class="tailor-photo-state">Loading photo...</p>
+            </div>
+          </article>
+          <article class="tailor-photo-card tailor-portfolio-card">
+            <h2>Previous Stitching Works</h2>
+            <div class="tailor-photo-content" data-photo-category="portfolio_photo" aria-live="polite">
+              <p class="tailor-photo-state">Loading photos...</p>
+            </div>
+          </article>
+        </section>
+      `;
+
+      attachImageFallback(container);
+      loadTailorVerificationPhotos(t.ownerId || id);
+
+      const bookingButton =
+        document.querySelector("#booking-action");
+      const chatButton =
+        document.querySelector("#chat-action");
+
+      onAuthStateChanged(auth, async (user) => {
+
+        if (!user) {
+          const returnTo =
+            `/customer/booking.html?tailorId=${encodeURIComponent(id)}`;
+
+          bookingButton.href =
+            `/login.html?returnTo=${encodeURIComponent(returnTo)}`;
+
+          bookingButton.innerHTML =
+            '<i data-lucide="calendar-plus"></i> Book Tailor';
+          chatButton.href =
+            `/login.html?returnTo=${encodeURIComponent(`/messages.html?tailorId=${id}`)}`;
+          chatButton.hidden = false;
+          chatButton.innerHTML =
+            '<i data-lucide="message-circle"></i> Chat with tailor';
+          if (window.lucide) window.lucide.createIcons();
+
+          return;
+        }
+
+        try {
+          const userSnapshot =
+            await getDoc(doc(db, "users", user.uid));
+
+          if (!userSnapshot.exists()) {
+            bookingButton.href = "/login.html";
+            bookingButton.textContent = "Complete your profile";
+            return;
+          }
+
+          const profile = userSnapshot.data();
+
+          if (profile.role === "customer" &&
+              profile.accountStatus === "active") {
+
+            bookingButton.href =
+              `/customer/booking.html?tailorId=${encodeURIComponent(id)}`;
+
+            bookingButton.innerHTML =
+              '<i data-lucide="calendar-plus"></i> Book Tailor';
+            chatButton.href =
+              `/messages.html?tailorId=${encodeURIComponent(id)}`;
+            chatButton.hidden = false;
+            chatButton.innerHTML =
+              '<i data-lucide="message-circle"></i> Chat with tailor';
+
+          } else {
+            const tokenResult = await user.getIdTokenResult();
+            if (tokenResult.claims.admin === true && tokenResult.claims.role === "admin") {
+              bookingButton.href = "/admin/dashboard.html";
+              bookingButton.textContent = "Open admin dashboard";
+            } else if (profile.role === "tailor") {
+              bookingButton.href = "/tailor/dashboard.html";
+              bookingButton.textContent = "Open tailor dashboard";
+            } else {
+              bookingButton.href = "/login.html";
+              bookingButton.textContent = "Customer account required";
+            }
+            chatButton.hidden = true;
+          }
+
+          if (window.lucide) window.lucide.createIcons();
+
+        } catch (error) {
+          console.error(error);
+          bookingButton.textContent = "Unable to verify account";
+        }
+      });
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+  } catch (error) {
+    console.error(error);
+
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3>Profile could not be loaded</h3>
+      </div>
+    `;
+  }
+}
+
+async function loadTailorVerificationPhotos(tailorId) {
+  const photoCategories = ["shop_front", "shop_interior", "portfolio_photo"];
+  const imageTypes = ["image/jpeg", "image/png", "image/webp"];
+  const photoContainers = new Map(
+    photoCategories.map((category) => [
+      category,
+      container.querySelector(`[data-photo-category="${category}"]`),
+    ]),
+  );
+
+  try {
+    const filesSnapshot = await getDocs(query(
+      collection(db, "tailorVerifications", tailorId, "files"),
+      where("category", "in", photoCategories),
+      where("contentType", "in", imageTypes),
+    ));
+    const photos = filesSnapshot.docs
+      .map((fileDoc) => ({ id: fileDoc.id, ...fileDoc.data() }))
+      .filter((file) => typeof file.dataUrl === "string" && file.dataUrl)
+      .sort((a, b) => (a.portfolioOrder || 0) - (b.portfolioOrder || 0));
+
+    for (const category of ["shop_front", "shop_interior"]) {
+      const photo = photos.find((file) => file.category === category);
+      const photoContainer = photoContainers.get(category);
+      if (!photoContainer) continue;
+
+      photoContainer.innerHTML = photo
+        ? `<img class="tailor-shop-photo" src="${escapeHtml(imageFallback(photo.dataUrl))}" alt="${escapeHtml(category === "shop_front" ? "Shop front" : "Shop interior")}">`
+        : `<p class="tailor-photo-state">No ${category === "shop_front" ? "shop front" : "shop interior"} photo has been uploaded.</p>`;
+    }
+
+    const portfolioContainer = photoContainers.get("portfolio_photo");
+    const portfolioPhotos = photos
+      .filter((file) => file.category === "portfolio_photo")
+      .slice(0, 5);
+    if (portfolioContainer) {
+      portfolioContainer.innerHTML = portfolioPhotos.length
+        ? `<div class="tailor-portfolio-grid">${portfolioPhotos.map((photo, index) => `
+            <img src="${escapeHtml(imageFallback(photo.dataUrl))}"
+                 alt="${escapeHtml(photo.fileName || `Previous stitching work ${index + 1}`)}"
+                 loading="lazy">
+          `).join("")}</div>`
+        : `<p class="tailor-photo-state">No previous stitching photos have been uploaded.</p>`;
+    }
+
+    attachImageFallback(container);
+  } catch (error) {
+    console.error("Could not load approved tailor photos:", error);
+    for (const photoContainer of photoContainers.values()) {
+      if (photoContainer) {
+        photoContainer.innerHTML = `<p class="tailor-photo-state">Photos could not be loaded. Please try again later.</p>`;
+      }
+    }
+  }
+}
+
+</script></body></html>

@@ -1,0 +1,14 @@
+{
+  "name": "stitchhub",
+  "private": true,
+  "description": "StitchHub multi-vendor tailoring marketplace",
+  "scripts": {
+    "serve": "firebase emulators:start --only hosting,auth,firestore,storage",
+    "hosting": "firebase emulators:start --only hosting",
+    "deploy": "firebase deploy --only hosting,firestore:rules,firestore:indexes,storage",
+    "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes,storage",
+    "payment:install": "npm --prefix payment-backend install",
+    "payment:start": "npm --prefix payment-backend start",
+    "payment:dev": "npm --prefix payment-backend run dev"
+  }
+}

@@ -1,0 +1,2162 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /fcmTokens/{tokenId} {
+      allow read, delete: if signedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'token', 'updatedAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.token == tokenId
+        && request.resource.data.token is string
+        && request.resource.data.token.size() > 0
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.token == tokenId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['userId', 'token', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+    }
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn()
+        && 'admin' in request.auth.token
+        && request.auth.token.admin == true
+        && 'role' in request.auth.token
+        && request.auth.token.role == 'admin';
+    }
+    function conversationFor(conversationId) {
+      return get(/databases/$(database)/documents/conversations/$(conversationId)).data;
+    }
+    function conversationParticipant(conversationId) {
+      return signedIn()
+        && request.auth.uid in conversationFor(conversationId).participants;
+    }
+    function canReadMissingCustomerConversation(conversationId) {
+      return isActiveCustomer(request.auth.uid)
+        && request.auth.uid.matches('^[A-Za-z0-9_-]+$')
+        && conversationId.matches('^' + request.auth.uid + '_[^/]+$')
+        && !exists(
+          /databases/$(database)/documents/conversations/$(conversationId)
+        );
+    }
+    function isActiveCustomer(uid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && get(/databases/$(database)/documents/users/$(uid)).data.role == 'customer'
+        && get(/databases/$(database)/documents/users/$(uid)).data.accountStatus == 'active';
+    }
+    function isActiveApprovedTailor(uid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && get(/databases/$(database)/documents/users/$(uid)).data.role == 'tailor'
+        && get(/databases/$(database)/documents/users/$(uid)).data.accountStatus == 'active'
+        && exists(/databases/$(database)/documents/tailors/$(uid))
+        && get(/databases/$(database)/documents/tailors/$(uid)).data.verificationStatus == 'approved';
+    }
+    function validConversationSendUpdate(before, after) {
+      let sender = request.auth.uid;
+      let receiver = sender == before.customerId
+        ? before.tailorId
+        : before.customerId;
+      return after.diff(before).affectedKeys().hasOnly([
+          'lastMessage', 'lastMessageSenderId', 'lastMessageTime',
+          'updatedAt', 'unreadCount', 'relatedBookingIds'
+        ])
+        && after.diff(before).affectedKeys().hasAll([
+          'lastMessage', 'lastMessageSenderId', 'lastMessageTime',
+          'updatedAt', 'unreadCount'
+        ])
+        && after.lastMessage is string
+        && after.lastMessage.size() > 0
+        && after.lastMessage.size() <= 2000
+        && after.lastMessageSenderId == sender
+        && after.lastMessageTime == request.time
+        && after.updatedAt == request.time
+        && after.unreadCount.keys().hasOnly([
+          before.customerId, before.tailorId
+        ])
+        && after.unreadCount[receiver] == before.unreadCount[receiver] + 1
+        && after.unreadCount[sender] == before.unreadCount[sender]
+        && after.relatedBookingIds == before.relatedBookingIds;
+    }
+    function validConversationReadUpdate(before, after) {
+      let sender = request.auth.uid;
+      let receiver = sender == before.customerId
+        ? before.tailorId
+        : before.customerId;
+      return after.diff(before).affectedKeys().hasOnly(['unreadCount'])
+        && after.unreadCount.keys().hasOnly([
+          before.customerId, before.tailorId
+        ])
+        && after.unreadCount[sender] == 0
+        && after.unreadCount[receiver] == before.unreadCount[receiver];
+    }
+    function validConversationBookingLinkUpdate(before, after) {
+      return after.diff(before).affectedKeys().hasOnly([
+          'relatedBookingIds', 'updatedAt'
+        ])
+        && after.updatedAt == request.time
+        && after.relatedBookingIds is list
+        && after.relatedBookingIds.hasAll(before.relatedBookingIds)
+        && after.relatedBookingIds.size() <= before.relatedBookingIds.size() + 1;
+    }
+    function validConversationUpdate(before, after) {
+      return signedIn()
+        && request.auth.uid in before.participants
+        && after.customerId == before.customerId
+        && after.tailorId == before.tailorId
+        && after.participants == before.participants
+        && (
+          validConversationSendUpdate(before, after)
+          || validConversationReadUpdate(before, after)
+          || validConversationBookingLinkUpdate(before, after)
+        );
+    }
+    function validMessageCreate(conversationId) {
+      let conversation = conversationFor(conversationId);
+      let receiver = request.auth.uid == conversation.customerId
+        ? conversation.tailorId
+        : conversation.customerId;
+      return signedIn()
+        && request.auth.uid in conversation.participants
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.receiverId == receiver
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.timestamp == request.time
+        && request.resource.data.isRead == false
+        && request.resource.data.keys().hasOnly([
+          'senderId', 'receiverId', 'text', 'timestamp', 'isRead'
+        ]);
+    }
+    function validMessageReadUpdate(conversationId) {
+      return signedIn()
+        && conversationParticipant(conversationId)
+        && request.resource.data.receiverId == request.auth.uid
+        && request.resource.data.senderId == resource.data.senderId
+        && request.resource.data.receiverId == resource.data.receiverId
+        && request.resource.data.text == resource.data.text
+        && request.resource.data.timestamp == resource.data.timestamp
+        && request.resource.data.isRead == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'isRead'
+        ]);
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function isTailorOwner(uid) {
+      return isOwner(uid)
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && get(/databases/$(database)/documents/users/$(uid)).data.role == 'tailor';
+    }
+    function isApprovedTailor(uid) {
+      return isOwner(uid) && isActiveApprovedTailor(uid);
+    }
+    function isPublicApprovedTailor(uid) {
+      return exists(/databases/$(database)/documents/tailors/$(uid))
+        && get(/databases/$(database)/documents/tailors/$(uid)).data.verificationStatus == 'approved';
+    }
+    function quotationFields() {
+      return [
+        'quotationBookingId', 'stitchingCharges', 'designCharges',
+        'fabricCharges', 'deliveryCharges', 'quotationStatus',
+        'quotationItems', 'totalAmount', 'advancePercentage',
+        'advanceAmount', 'remainingAmount', 'estimatedCompletionDays',
+        'quotationNotes', 'pricingNotes', 'quotationTailorId', 'quotationCustomerId',
+        'quotationVisibility',
+        'quotationCreatedAt', 'quotationUpdatedAt', 'quotationSentAt',
+        'quotationAcceptedAt', 'quotationResponseAt', 'quotationVersion',
+        'quotationSubmissionId'
+      ];
+    }
+    function forbiddenInitialBookingFields() {
+      return [
+        'quotationBookingId', 'stitchingCharges', 'designCharges',
+        'fabricCharges', 'deliveryCharges', 'quotationStatus',
+        'quotationItems', 'totalAmount', 'advancePercentage',
+        'advanceAmount', 'remainingAmount', 'estimatedCompletionDays',
+        'quotationNotes', 'pricingNotes', 'quotationTailorId', 'quotationCustomerId',
+        'quotationVisibility', 'quotationCreatedAt', 'quotationUpdatedAt',
+        'quotationSentAt', 'quotationAcceptedAt', 'quotationResponseAt',
+        'quotationVersion', 'quotationSubmissionId',
+        'paymentStatus', 'advancePaymentStatus', 'advancePaidAmount',
+        'paidAmount', 'totalQuotationAmount', 'remainingBalance',
+        'paymentDate', 'advancePaidAt', 'razorpayOrderId', 'razorpayPaymentId',
+        'deliveryAcceptanceStatus', 'deliveredAt', 'deliveryAcceptanceDeadline',
+        'customerAcceptedAt', 'autoAcceptedAt', 'deliveryAcceptedBy',
+        'deliveryDisputeReason', 'deliveryDisputedAt', 'deliveryDisputeStatus',
+        'deliveryDisputeResolution', 'deliveryDisputeResolvedAt',
+        'deliveryAcceptanceInitializedAt', 'deliveryAcceptanceInitializationSource',
+        'deliveryWindowStartedAt', 'deliveryStatus', 'deliveryDate',
+        'acceptanceStatus', 'acceptanceDeadline', 'payoutStatus'
+      ];
+    }
+    function hasNoQuotationFields(data) {
+      return !data.keys().hasAny(quotationFields());
+    }
+    function protectedBookingPaymentFields() {
+      return [
+        'paymentStatus', 'advancePaymentStatus', 'advanceAmount',
+        'advancePaidAmount', 'paidAmount', 'totalAmount', 'remainingAmount',
+        'totalQuotationAmount', 'remainingBalance', 'paymentDate',
+        'advancePaidAt', 'razorpayOrderId', 'razorpayPaymentId',
+        'deliveryAcceptanceStatus', 'deliveredAt', 'deliveryAcceptanceDeadline',
+        'customerAcceptedAt', 'autoAcceptedAt', 'deliveryAcceptedBy',
+        'deliveryDisputeReason', 'deliveryDisputedAt', 'deliveryDisputeStatus',
+        'deliveryDisputeResolution', 'deliveryDisputeResolvedAt',
+        'deliveryAcceptanceInitializedAt', 'deliveryAcceptanceInitializationSource',
+        'deliveryWindowStartedAt', 'deliveryStatus', 'deliveryDate',
+        'acceptanceStatus', 'acceptanceDeadline', 'payoutStatus'
+      ];
+    }
+    function hasNoQuotationChanges() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(quotationFields())
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(protectedBookingPaymentFields());
+    }
+    function doesNotClientMarkBookingDelivered() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return !changed.hasAny(['status', 'stage'])
+        || (!(request.resource.data.status in ['Delivered', 'DELIVERED', 'delivered'])
+          && !(request.resource.data.stage in ['Delivered', 'DELIVERED', 'delivered']));
+    }
+    function validQuotationItems(data) {
+      return data.quotationItems is list
+        && data.quotationItems.size() == 4
+        && data.quotationItems[0].key == 'stitchingCharges'
+        && data.quotationItems[0].amount == data.stitchingCharges
+        && data.quotationItems[1].key == 'designCharges'
+        && data.quotationItems[1].amount == data.designCharges
+        && data.quotationItems[2].key == 'fabricCharges'
+        && data.quotationItems[2].amount == data.fabricCharges
+        && data.quotationItems[3].key == 'deliveryCharges'
+        && data.quotationItems[3].amount == data.deliveryCharges;
+    }
+    function validQuotationData(data, bookingId) {
+      let total = data.stitchingCharges + data.designCharges
+        + data.fabricCharges + data.deliveryCharges;
+      let expectedAdvance = data.totalAmount * data.advancePercentage / 100;
+      return data.quotationBookingId == bookingId
+        && data.quotationVisibility == 'customer'
+        && data.quotationTailorId is string
+        && data.quotationCustomerId is string
+        && data.stitchingCharges is number
+        && data.stitchingCharges >= 0
+        && data.designCharges is number
+        && data.designCharges >= 0
+        && data.fabricCharges is number
+        && data.fabricCharges >= 0
+        && data.deliveryCharges is number
+        && data.deliveryCharges >= 0
+        && data.totalAmount is number
+        && data.totalAmount >= 0
+        && data.totalAmount >= total - 0.001
+        && data.totalAmount <= total + 0.001
+        && data.advancePercentage is number
+        && data.advancePercentage >= 0
+        && data.advancePercentage <= 100
+        && data.advanceAmount is number
+        && data.advanceAmount >= 0
+        && data.advanceAmount >= expectedAdvance - 0.011
+        && data.advanceAmount <= expectedAdvance + 0.011
+        && data.remainingAmount is number
+        && data.remainingAmount >= 0
+        && data.remainingAmount >= data.totalAmount - data.advanceAmount - 0.001
+        && data.remainingAmount <= data.totalAmount - data.advanceAmount + 0.001
+        && data.estimatedCompletionDays is int
+        && data.estimatedCompletionDays >= 1
+        && data.estimatedCompletionDays <= 3650
+        && data.pricingNotes is string
+        && data.pricingNotes.size() <= 2000
+        && data.quotationNotes == data.pricingNotes
+        && data.quotationStatus == 'Sent'
+        && data.quotationItems is list
+        && validQuotationItems(data)
+        && data.quotationVersion is int
+        && data.quotationVersion >= 1
+        && data.quotationSubmissionId is string
+        && data.quotationSubmissionId.size() >= 16
+        && data.quotationSubmissionId.size() <= 100;
+    }
+    function validBookingQuotationUpdate(bookingId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return isApprovedTailor(resource.data.tailorId)
+        && resource.data.tailorId == request.auth.uid
+        && request.resource.data.customerId == resource.data.customerId
+        && request.resource.data.tailorId == resource.data.tailorId
+        && request.resource.data.quotationCustomerId == resource.data.customerId
+        && request.resource.data.quotationTailorId == resource.data.tailorId
+        && (
+          (resource.data.status == 'Accepted'
+            && (!('quotationStatus' in resource.data)
+              || resource.data.quotationStatus in ['Rejected', 'Changes Requested']))
+          || (resource.data.status == 'Quotation Sent'
+            && resource.data.quotationStatus == 'Sent')
+        )
+        && request.resource.data.status == 'Quotation Sent'
+        && request.resource.data.paymentStatus == 'Not Due'
+        && validQuotationData(request.resource.data, bookingId)
+        && request.resource.data.quotationCreatedAt is timestamp
+        && ((!('quotationCreatedAt' in resource.data)
+            && request.resource.data.quotationCreatedAt == request.time)
+          || ('quotationCreatedAt' in resource.data
+            && request.resource.data.quotationCreatedAt == resource.data.quotationCreatedAt))
+        && request.resource.data.quotationUpdatedAt == request.time
+        && request.resource.data.quotationSentAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (
+          (!('quotationVersion' in resource.data)
+            && request.resource.data.quotationVersion == 1)
+          || ('quotationVersion' in resource.data
+            && request.resource.data.quotationVersion == resource.data.quotationVersion + 1)
+        )
+        && changed.hasOnly([
+          'quotationBookingId', 'quotationVisibility', 'stitchingCharges',
+          'designCharges', 'fabricCharges', 'deliveryCharges', 'quotationStatus',
+          'quotationItems', 'totalAmount', 'advancePercentage', 'advanceAmount',
+          'remainingAmount', 'estimatedCompletionDays', 'quotationNotes',
+          'pricingNotes', 'quotationTailorId', 'quotationCustomerId',
+          'quotationCreatedAt', 'quotationUpdatedAt', 'quotationSentAt',
+          'quotationVersion', 'quotationSubmissionId', 'paymentStatus',
+          'status', 'updatedAt'
+        ])
+        && changed.hasAll([
+          'quotationVersion', 'quotationSubmissionId', 'quotationUpdatedAt',
+          'quotationSentAt', 'updatedAt'
+        ])
+        && changed.hasAny([
+          'stitchingCharges', 'designCharges', 'fabricCharges', 'deliveryCharges',
+          'advancePercentage', 'estimatedCompletionDays', 'pricingNotes'
+        ]);
+    }
+    function validCustomerQuotationResponse() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let accepted = request.resource.data.quotationStatus == 'Accepted';
+      return isActiveCustomer(resource.data.customerId)
+        && request.resource.data.customerId == resource.data.customerId
+        && resource.data.status == 'Quotation Sent'
+        && resource.data.quotationStatus == 'Sent'
+        && request.resource.data.quotationStatus in [
+          'Accepted', 'Rejected', 'Changes Requested'
+        ]
+        && request.resource.data.status == (accepted ? 'Awaiting Payment' : 'Accepted')
+        && request.resource.data.paymentStatus == (accepted ? 'Awaiting Payment' : 'Not Due')
+        && request.resource.data.quotationResponseAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (accepted
+          ? request.resource.data.quotationAcceptedAt == request.time
+            && changed.hasAny(['quotationAcceptedAt'])
+          : !changed.hasAny(['quotationAcceptedAt']))
+        && changed.hasOnly([
+          'quotationStatus', 'quotationResponseAt', 'quotationAcceptedAt',
+          'paymentStatus', 'status', 'updatedAt'
+        ])
+        && changed.hasAny(['quotationStatus']);
+    }
+    function validQuotationNotification() {
+      let bookingPath = /databases/$(database)/documents/bookings/$(request.resource.data.bookingId);
+      let bookingBefore = get(bookingPath).data;
+      let booking = getAfter(bookingPath).data;
+      return request.resource.data.type == 'quotation_received'
+        && request.resource.data.bookingId is string
+        && exists(bookingPath)
+        && existsAfter(bookingPath)
+        && (
+          (!('quotationVersion' in bookingBefore) && booking.quotationVersion == 1)
+          || ('quotationVersion' in bookingBefore
+            && booking.quotationVersion == bookingBefore.quotationVersion + 1)
+        )
+        && (!('quotationSubmissionId' in bookingBefore)
+          || booking.quotationSubmissionId != bookingBefore.quotationSubmissionId)
+        && booking.tailorId == request.auth.uid
+        && booking.customerId == request.resource.data.userId
+        && request.resource.data.recipientId == booking.customerId
+        && request.resource.data.customerId == booking.customerId
+        && request.resource.data.quotationStatus == booking.quotationStatus
+        && request.resource.data.quotationVersion == booking.quotationVersion
+        && booking.quotationStatus == 'Sent'
+        && booking.quotationVisibility == 'customer'
+        && request.resource.data.title == 'Quotation Received'
+        && request.resource.data.message is string
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'userId', 'recipientId', 'customerId', 'tailorId', 'bookingId',
+          'type', 'title', 'message', 'quotationStatus', 'quotationVersion',
+          'read', 'createdAt', 'updatedAt'
+        ]);
+    }
+    function validNewBookingNotification(notificationId) {
+      let bookingPath = /databases/$(database)/documents/bookings/$(request.resource.data.bookingId);
+      let booking = getAfter(bookingPath).data;
+      return request.resource.data.bookingId is string
+        && notificationId == 'booking_' + request.resource.data.bookingId
+        && !exists(bookingPath)
+        && existsAfter(bookingPath)
+        && booking.customerId == request.auth.uid
+        && booking.tailorId == request.resource.data.tailorId
+        && request.resource.data.userId == booking.tailorId
+        && request.resource.data.recipientId == booking.tailorId
+        && request.resource.data.customerId == booking.customerId
+        && request.resource.data.type == 'new_booking'
+        && request.resource.data.title == 'New Booking Request'
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 500
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'userId', 'recipientId', 'customerId', 'tailorId', 'bookingId',
+          'type', 'title', 'message', 'read', 'createdAt', 'updatedAt'
+        ]);
+    }
+    function validFabricArrangementKeys(a) {
+      let k = a.keys();
+      return k.size() == 18 && k.hasAll([
+        'provider', 'method', 'status', 'boutiqueAddress', 'boutiqueInstructions',
+        'pickupAddress', 'preferredPickupDate', 'contactNumber', 'pickupNotes',
+        'courierCompany', 'trackingNumber', 'dispatchDate', 'courierNotes',
+        'pickupDecision', 'pickupDate', 'issueNotes', 'receivedAt', 'receivedBy'
+      ]);
+    }
+    function validFabricArrangement(arrangement) {
+      return arrangement is map
+        && validFabricArrangementKeys(arrangement)
+        && arrangement.provider in ['Customer', 'Boutique']
+        && arrangement.method in [
+          'Visit Boutique', 'Boutique Pickup', 'Courier Delivery', 'Boutique Provides'
+        ]
+        && arrangement.status in [
+          'Awaiting Handover', 'Pickup Requested', 'Pickup Scheduled',
+          'In Transit', 'Fabric Received', 'Issue Reported'
+        ]
+        && arrangement.boutiqueAddress is string
+        && arrangement.boutiqueAddress.size() <= 500
+        && arrangement.boutiqueInstructions is string
+        && arrangement.boutiqueInstructions.size() <= 500
+        && arrangement.pickupAddress is string
+        && arrangement.pickupAddress.size() <= 500
+        && arrangement.preferredPickupDate is string
+        && arrangement.contactNumber is string
+        && arrangement.contactNumber.size() <= 20
+        && arrangement.pickupNotes is string
+        && arrangement.pickupNotes.size() <= 500
+        && arrangement.courierCompany is string
+        && arrangement.courierCompany.size() <= 100
+        && arrangement.trackingNumber is string
+        && arrangement.trackingNumber.size() <= 100
+        && arrangement.dispatchDate is string
+        && arrangement.courierNotes is string
+        && arrangement.courierNotes.size() <= 500
+        && arrangement.pickupDecision in ['Not Required', 'Requested', 'Accepted', 'Rejected']
+        && arrangement.pickupDate is string
+        && arrangement.issueNotes is string
+        && arrangement.issueNotes.size() <= 500
+        && (arrangement.receivedAt == null || arrangement.receivedAt is timestamp)
+        && arrangement.receivedBy is string;
+    }
+
+    function matchesCustomerProfile(customerId, details) {
+      let profilePath = /databases/$(database)/documents/users/$(customerId);
+      let profile = get(profilePath).data;
+      let k = details.keys();
+      return details is map
+        && k.size() == 7
+        && k.hasAll([
+          'fullName', 'email', 'phone', 'address', 'city', 'state', 'pincode'
+        ])
+        && details.fullName is string
+        && details.email is string
+        && details.phone is string
+        && details.address is string
+        && details.city is string
+        && details.state is string
+        && details.pincode is string
+        && exists(profilePath)
+        && details.fullName == profile.fullName
+        && details.email == profile.email
+        && details.phone == profile.phone
+        && details.address == profile.address
+        && details.city == profile.city
+        && details.state == profile.state
+        && details.pincode == profile.pincode;
+    }
+    function noBoutiqueDropoffFields(a) {
+      return a.boutiqueAddress == '' && a.boutiqueInstructions == '';
+    }
+    function noPickupFields(a) {
+      return a.pickupAddress == '' && a.preferredPickupDate == ''
+        && a.contactNumber == '' && a.pickupNotes == '';
+    }
+    function noCourierFields(a) {
+      return a.courierCompany == '' && a.trackingNumber == ''
+        && a.dispatchDate == '' && a.courierNotes == '';
+    }
+    function validInitialFabricArrangement(a) {
+      return a is map
+        && validFabricArrangementKeys(a)
+        && a.pickupDate == ''
+        && a.issueNotes == ''
+        && a.receivedAt == null
+        && a.receivedBy == ''
+        && (
+          a.method == 'Boutique Provides'
+            ? a.provider == 'Boutique'
+              && a.status == 'Awaiting Handover'
+              && a.pickupDecision == 'Not Required'
+              && noBoutiqueDropoffFields(a)
+              && noPickupFields(a)
+              && noCourierFields(a)
+            : a.method == 'Visit Boutique'
+              ? a.provider == 'Customer'
+                && a.status == 'Awaiting Handover'
+                && a.pickupDecision == 'Not Required'
+                && a.boutiqueAddress is string && a.boutiqueAddress.size() > 0 && a.boutiqueAddress.size() <= 500
+                && a.boutiqueInstructions is string && a.boutiqueInstructions.size() > 0 && a.boutiqueInstructions.size() <= 500
+                && noPickupFields(a)
+                && noCourierFields(a)
+              : a.method == 'Boutique Pickup'
+                ? a.provider == 'Customer'
+                  && a.status == 'Pickup Requested'
+                  && a.pickupDecision == 'Requested'
+                  && a.pickupAddress is string && a.pickupAddress.size() > 0 && a.pickupAddress.size() <= 500
+                  && a.preferredPickupDate is string && a.preferredPickupDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                  && a.contactNumber is string && a.contactNumber.size() <= 20 && a.contactNumber.matches('^[0-9+() -]{7,20}$')
+                  && a.pickupNotes is string && a.pickupNotes.size() <= 500
+                  && noBoutiqueDropoffFields(a)
+                  && noCourierFields(a)
+                : a.method == 'Courier Delivery'
+                  && a.provider == 'Customer'
+                  && a.status == 'In Transit'
+                  && a.pickupDecision == 'Not Required'
+                  && a.courierCompany is string && a.courierCompany.size() > 0 && a.courierCompany.size() <= 100
+                  && a.trackingNumber is string && a.trackingNumber.size() <= 100
+                  && a.dispatchDate is string && a.dispatchDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                  && a.courierNotes is string && a.courierNotes.size() <= 500
+                  && noBoutiqueDropoffFields(a)
+                  && noPickupFields(a)
+        );
+    }
+    function unchangedFabricRequest(before, after) {
+      return after.provider == before.provider
+        && after.method == before.method
+        && after.boutiqueAddress == before.boutiqueAddress
+        && after.boutiqueInstructions == before.boutiqueInstructions
+        && after.pickupAddress == before.pickupAddress
+        && after.preferredPickupDate == before.preferredPickupDate
+        && after.contactNumber == before.contactNumber
+        && after.pickupNotes == before.pickupNotes
+        && after.courierCompany == before.courierCompany
+        && after.trackingNumber == before.trackingNumber
+        && after.dispatchDate == before.dispatchDate
+        && after.courierNotes == before.courierNotes;
+    }
+    function validFabricHandoverUpdate(before, after) {
+      return validFabricArrangement(after)
+        && unchangedFabricRequest(before, after)
+        && after.diff(before).affectedKeys().hasOnly([
+          'status', 'pickupDecision', 'pickupDate', 'issueNotes', 'receivedAt', 'receivedBy'
+        ])
+        && (
+          (before.status == 'Pickup Requested'
+            && after.status == 'Pickup Scheduled'
+            && after.pickupDecision == 'Accepted'
+            && after.pickupDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && after.issueNotes == ''
+            && after.receivedAt == before.receivedAt
+            && after.receivedBy == before.receivedBy)
+          || (before.status == 'Pickup Requested'
+            && after.status == 'Issue Reported'
+            && after.pickupDecision == 'Rejected'
+            && after.pickupDate == ''
+            && after.issueNotes.size() >= 3
+            && after.receivedAt == before.receivedAt
+            && after.receivedBy == before.receivedBy)
+          || (before.status in ['Awaiting Handover', 'Pickup Scheduled', 'In Transit', 'Issue Reported']
+            && after.status == 'Fabric Received'
+            && !(before.method == 'Boutique Pickup' && before.pickupDecision == 'Rejected')
+            && (before.method == 'Visit Boutique'
+              ? before.status in ['Awaiting Handover', 'Issue Reported']
+              : before.method == 'Boutique Pickup'
+                ? before.status in ['Pickup Scheduled', 'Issue Reported']
+                  && before.pickupDecision == 'Accepted'
+                : before.method == 'Courier Delivery'
+                  ? before.status in ['In Transit', 'Issue Reported']
+                  : before.method == 'Boutique Provides'
+                    && before.status in ['Awaiting Handover', 'Issue Reported'])
+            && after.receivedAt == request.time
+            && after.receivedBy == request.auth.uid
+            && after.pickupDecision == before.pickupDecision
+            && after.pickupDate == before.pickupDate
+            && after.issueNotes == before.issueNotes)
+          || (before.status in [
+              'Awaiting Handover', 'Pickup Requested', 'Pickup Scheduled', 'In Transit'
+            ]
+            && !(before.method == 'Boutique Pickup' && before.status == 'Pickup Requested')
+            && after.status == 'Issue Reported'
+            && after.issueNotes.size() >= 3
+            && after.pickupDecision == before.pickupDecision
+            && after.pickupDate == before.pickupDate
+            && after.receivedAt == before.receivedAt
+            && after.receivedBy == before.receivedBy)
+        );
+    }
+    function validFabricTrackingFabric(provider, fabric) {
+      return fabric is map
+        && fabric.keys().hasAll([
+          'name', 'colour', 'quantity', 'unit', 'description',
+          'expectedHandoverDate'
+        ])
+        && fabric.keys().hasOnly([
+          'name', 'colour', 'quantity', 'unit', 'description',
+          'expectedHandoverDate'
+        ])
+        && fabric.name is string
+        && fabric.name.size() > 0
+        && fabric.name.size() <= 100
+        && fabric.colour is string
+        && fabric.colour.size() > 0
+        && fabric.colour.size() <= 80
+        && fabric.quantity is number
+        && fabric.description is string
+        && fabric.description.size() <= 500
+        && fabric.unit is string
+        && fabric.expectedHandoverDate is string
+        && (
+          (provider == 'Customer'
+            && fabric.quantity > 0
+            && fabric.unit in ['metre', 'yard', 'kilogram', 'piece', 'roll', 'other']
+            && fabric.description.size() > 0
+            && fabric.expectedHandoverDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+          || (provider == 'Boutique'
+            && fabric.quantity == 0
+            && fabric.unit == 'Not applicable'
+            && fabric.description == ''
+            && fabric.expectedHandoverDate == '')
+        );
+    }
+    function validFabricTrackingEvent(event) {
+      return event is map
+        && event.keys().hasAll([
+          'kind', 'status', 'at', 'actorId', 'actorRole', 'note'
+        ])
+        && event.keys().hasOnly([
+          'kind', 'status', 'at', 'actorId', 'actorRole', 'note'
+        ])
+        && event.kind in ['tracking', 'procurement', 'issue']
+        && event.status is string
+        && event.status.size() > 0
+        && event.status.size() <= 80
+        && event.at is timestamp
+        && event.actorId is string
+        && event.actorRole in ['customer', 'tailor']
+        && event.note is string
+        && event.note.size() <= 500;
+    }
+    function validInitialFabricTracking(trackingId, data) {
+      let bookingPath = /databases/$(database)/documents/bookings/$(data.bookingId);
+      return data is map
+        && data.keys().hasAll([
+          'trackingId', 'bookingId', 'customerId', 'customerName',
+          'tailorId', 'tailorName', 'provider', 'fabric', 'customerPhotos',
+          'receiptPhotos', 'status', 'inspectionStatus', 'stitchingStatus',
+          'deliveryStatus', 'procurementStatus', 'actualReceivedQuantity',
+          'issueType', 'issueDescription', 'timeline', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'trackingId', 'bookingId', 'customerId', 'customerName',
+          'tailorId', 'tailorName', 'provider', 'fabric', 'customerPhotos',
+          'receiptPhotos', 'status', 'inspectionStatus', 'stitchingStatus',
+          'deliveryStatus', 'procurementStatus', 'actualReceivedQuantity',
+          'issueType', 'issueDescription', 'timeline', 'createdAt', 'updatedAt'
+        ])
+        && data.trackingId == trackingId
+        && data.bookingId == trackingId
+        && data.customerId == request.auth.uid
+        && data.customerName is string
+        && data.customerName.size() <= 120
+        && data.tailorId is string
+        && data.tailorName is string
+        && data.tailorName.size() <= 120
+        && data.provider in ['Customer', 'Boutique']
+        && validFabricTrackingFabric(data.provider, data.fabric)
+        && data.customerPhotos is list
+        && data.customerPhotos.size() <= 5
+        && (data.provider == 'Customer' || data.customerPhotos.size() == 0)
+        && data.receiptPhotos is list
+        && data.receiptPhotos.size() == 0
+        && data.status == 'Awaiting Handover'
+        && data.inspectionStatus == 'Not Started'
+        && data.stitchingStatus == 'Not Started'
+        && data.deliveryStatus == 'Not Ready'
+        && data.procurementStatus == (data.provider == 'Customer' ? 'Not Required' : 'Requested')
+        && data.actualReceivedQuantity == null
+        && data.issueType == ''
+        && data.issueDescription == ''
+        && data.timeline is list
+        && data.timeline.size() == (data.provider == 'Customer' ? 1 : 2)
+        && validFabricTrackingEvent(data.timeline[0])
+        && data.timeline[0].kind == 'tracking'
+        && data.timeline[0].status == 'Awaiting Handover'
+        && data.timeline[0].actorId == request.auth.uid
+        && data.timeline[0].actorRole == 'customer'
+        && (data.provider == 'Customer'
+          || (validFabricTrackingEvent(data.timeline[1])
+            && data.timeline[1].kind == 'procurement'
+            && data.timeline[1].status == 'Requested'
+            && data.timeline[1].actorId == request.auth.uid
+            && data.timeline[1].actorRole == 'customer'))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && existsAfter(bookingPath)
+        && getAfter(bookingPath).data.customerId == data.customerId
+        && getAfter(bookingPath).data.tailorId == data.tailorId
+        && getAfter(bookingPath).data.fabricArrangement.provider == data.provider;
+    }
+    function validNextFabricStatus(beforeStatus, afterStatus) {
+      return afterStatus == beforeStatus
+        || (beforeStatus == 'Awaiting Handover' && afterStatus == 'Received')
+        || (beforeStatus == 'Received' && afterStatus == 'Under Inspection')
+        || (beforeStatus == 'Under Inspection' && afterStatus == 'Inspection Completed')
+        || (beforeStatus == 'Inspection Completed' && afterStatus == 'Stitching Started')
+        || (beforeStatus == 'Stitching Started' && afterStatus == 'Stitching Completed')
+        || (beforeStatus == 'Stitching Completed' && afterStatus == 'Ready for Delivery')
+        || (beforeStatus == 'Ready for Delivery' && afterStatus == 'Delivered');
+    }
+    function validNextFabricProcurement(beforeStatus, afterStatus) {
+      return afterStatus == beforeStatus
+        || (beforeStatus == 'Requested' && afterStatus == 'Sourcing')
+        || (beforeStatus == 'Sourcing' && afterStatus == 'Procured')
+        || (beforeStatus == 'Procured' && afterStatus == 'Ready for Stitching');
+    }
+    function validFabricTrackingUpdate(before, after) {
+      let changed = after.diff(before).affectedKeys();
+      let event = after.timeline[after.timeline.size() - 1];
+      return changed.hasOnly([
+          'status', 'inspectionStatus', 'stitchingStatus', 'deliveryStatus',
+          'procurementStatus', 'actualReceivedQuantity', 'issueType',
+          'issueDescription', 'receiptPhotos', 'timeline', 'updatedAt'
+        ])
+        && changed.hasAll(['timeline', 'updatedAt'])
+        && after.trackingId == before.trackingId
+        && after.bookingId == before.bookingId
+        && after.customerId == before.customerId
+        && after.customerName == before.customerName
+        && after.tailorId == before.tailorId
+        && after.tailorName == before.tailorName
+        && after.provider == before.provider
+        && after.fabric == before.fabric
+        && after.customerPhotos == before.customerPhotos
+        && after.status in [
+          'Awaiting Handover', 'Received', 'Under Inspection',
+          'Inspection Completed', 'Stitching Started', 'Stitching Completed',
+          'Ready for Delivery', 'Delivered'
+        ]
+        && validNextFabricStatus(before.status, after.status)
+        && after.inspectionStatus in ['Not Started', 'In Progress', 'Completed']
+        && after.stitchingStatus in ['Not Started', 'Started', 'Completed']
+        && after.deliveryStatus in ['Not Ready', 'Ready', 'Delivered']
+        && after.procurementStatus in [
+          'Not Required', 'Requested', 'Sourcing', 'Procured', 'Ready for Stitching'
+        ]
+        && validNextFabricProcurement(before.procurementStatus, after.procurementStatus)
+        && (after.actualReceivedQuantity == null
+          || (after.actualReceivedQuantity is number
+            && after.actualReceivedQuantity > 0
+            && after.actualReceivedQuantity <= 10000))
+        && (after.provider != 'Customer'
+          || after.status == 'Awaiting Handover'
+          || after.actualReceivedQuantity is number)
+        && after.issueType in ['', 'Damaged', 'Insufficient', 'Incorrect', 'Other']
+        && after.issueDescription is string
+        && after.issueDescription.size() <= 500
+        && after.receiptPhotos is list
+        && after.receiptPhotos.size() <= 5
+        && after.timeline is list
+        && after.timeline.size() == before.timeline.size() + 1
+        && after.timeline.hasAll(before.timeline)
+        && validFabricTrackingEvent(event)
+        && event.actorId == request.auth.uid
+        && event.actorRole == 'tailor'
+        && ((event.kind == 'tracking' && event.status == after.status)
+          || (event.kind == 'procurement' && event.status == after.procurementStatus)
+          || (event.kind == 'issue' && event.status == after.status))
+        && validNextFabricStatus(before.status, after.status)
+        && after.updatedAt == request.time
+        && (
+          (before.provider == 'Customer'
+            && after.procurementStatus == 'Not Required')
+          || (before.provider == 'Boutique'
+            && after.procurementStatus != 'Not Required'
+            && (after.status == before.status
+              || after.procurementStatus == 'Ready for Stitching'))
+        );
+    }
+    function validSelectedDesign(d, tailorId) {
+      let k = d.keys();
+      let designPath = /databases/$(database)/documents/designs/$(d.designId);
+      let design = get(designPath).data;
+      return d is map
+        && k.size() == 5
+        && k.hasAll([
+          'designId', 'title', 'category', 'imageDocumentId', 'tailorId'
+        ])
+        && d.designId is string
+        && d.title is string
+        && d.category is string
+        && d.imageDocumentId is string
+        && d.tailorId == tailorId
+        && exists(designPath)
+        && design.public == true
+        && design.tailorId == tailorId;
+    }
+    function validIdentityVerification(identityVerification) {
+      return identityVerification is map
+        && identityVerification.keys().hasAll([
+          'aadhaarLastFour', 'consentGiven', 'consentedAt'
+        ])
+        && identityVerification.keys().hasOnly([
+          'aadhaarLastFour', 'consentGiven', 'consentedAt'
+        ])
+        && identityVerification.aadhaarLastFour is string
+        && identityVerification.aadhaarLastFour.matches('^[0-9]{4}$')
+        && identityVerification.consentGiven == true
+        && identityVerification.consentedAt is timestamp;
+    }
+    function approvalBatchMatches(uid, status) {
+      let userPath = /databases/$(database)/documents/users/$(uid);
+      let tailorPath = /databases/$(database)/documents/tailors/$(uid);
+      let verificationPath = /databases/$(database)/documents/tailorVerifications/$(uid);
+      let userBefore = get(userPath).data;
+      let userAfter = getAfter(userPath).data;
+      let tailorBefore = get(tailorPath).data;
+      let tailorAfter = getAfter(tailorPath).data;
+      let verificationBefore = get(verificationPath).data;
+      let verificationAfter = getAfter(verificationPath).data;
+      return exists(userPath)
+        && exists(tailorPath)
+        && exists(verificationPath)
+        && status in ['approved', 'rejected']
+        && userBefore.uid == uid
+        && userBefore.role == 'tailor'
+        && userAfter.role == 'tailor'
+        && (!('approvalStatus' in userBefore)
+          || userBefore.approvalStatus == 'pending')
+        && tailorBefore.ownerId == uid
+        && tailorBefore.verificationStatus == 'pending'
+        && verificationBefore.ownerId == uid
+        && verificationBefore.verificationStatus == 'pending'
+        && userAfter.approvalStatus == status
+        && tailorAfter.verificationStatus == status
+        && verificationAfter.ownerId == uid
+        && verificationAfter.verificationStatus == status
+        && userAfter.updatedAt == request.time
+        && tailorAfter.updatedAt == request.time
+        && verificationAfter.updatedAt == request.time
+        && userAfter.diff(userBefore).affectedKeys().hasOnly(['approvalStatus', 'updatedAt'])
+        && userAfter.diff(userBefore).affectedKeys().hasAll(['approvalStatus', 'updatedAt'])
+        && tailorAfter.diff(tailorBefore).affectedKeys().hasOnly(['verificationStatus', 'updatedAt'])
+        && tailorAfter.diff(tailorBefore).affectedKeys().hasAll(['verificationStatus', 'updatedAt'])
+        && verificationAfter.diff(verificationBefore).affectedKeys().hasOnly(['verificationStatus', 'updatedAt'])
+        && verificationAfter.diff(verificationBefore).affectedKeys().hasAll(['verificationStatus', 'updatedAt']);
+    }
+    function specializationApprovalBatchMatches(uid) {
+      let requestId = request.resource.data.specializationRequestId;
+      let requestPath = /databases/$(database)/documents/specializationRequests/$(requestId);
+      let categoryPath = /databases/$(database)/documents/categories/$(requestId);
+      let tailorPath = /databases/$(database)/documents/tailors/$(uid);
+      let requestBefore = get(requestPath).data;
+      let requestAfter = getAfter(requestPath).data;
+      let categoryAfter = getAfter(categoryPath).data;
+      let tailorBefore = get(tailorPath).data;
+      let tailorAfter = getAfter(tailorPath).data;
+      return exists(requestPath)
+        && requestBefore.tailorId == uid
+        && requestBefore.status == 'pending'
+        && requestAfter.tailorId == uid
+        && requestAfter.status == 'approved'
+        && requestAfter.reviewedBy == request.auth.uid
+        && requestAfter.reviewedAt == request.time
+        && categoryAfter.requestId == requestId
+        && categoryAfter.name == requestAfter.specializationName
+        && categoryAfter.normalizedName == requestAfter.normalizedName
+        && categoryAfter.status == 'approved'
+        && categoryAfter.createdBy == uid
+        && categoryAfter.approvedBy == request.auth.uid
+        && categoryAfter.createdAt == request.time
+        && categoryAfter.approvedAt == request.time
+        && tailorBefore.ownerId == uid
+        && tailorAfter.ownerId == uid
+        && tailorAfter.specializationRequestId == requestId
+        && tailorAfter.specializations.hasAll(tailorBefore.specializations)
+        && tailorAfter.specializations.hasAll([requestAfter.specializationName])
+        && tailorAfter.specializationIds.hasAll([requestId])
+        && tailorAfter.specializations.size() >= tailorBefore.specializations.size()
+        && tailorAfter.specializations.size() <= tailorBefore.specializations.size() + 1
+        && tailorAfter.updatedAt == request.time
+        && tailorAfter.diff(tailorBefore).affectedKeys().hasOnly([
+          'specializations', 'specializationIds', 'specializationRequestId', 'updatedAt'
+        ])
+        && tailorAfter.diff(tailorBefore).affectedKeys().hasAll([
+          'specializations', 'specializationIds', 'specializationRequestId', 'updatedAt'
+        ]);
+    }
+    function tailorSubmissionBatchMatches(uid, previousStatus, newApplication) {
+      let userPath = /databases/$(database)/documents/users/$(uid);
+      let tailorPath = /databases/$(database)/documents/tailors/$(uid);
+      let verificationPath = /databases/$(database)/documents/tailorVerifications/$(uid);
+      let userBefore = get(userPath).data;
+      let userAfter = getAfter(userPath).data;
+      let tailorBefore = get(tailorPath).data;
+      let tailorAfter = getAfter(tailorPath).data;
+      let verificationAfter = getAfter(verificationPath).data;
+      return isTailorOwner(uid)
+        && exists(userPath)
+        && exists(tailorPath)
+        && (newApplication
+          ? !('approvalStatus' in userBefore)
+            && tailorBefore.verificationStatus == 'pending'
+          : previousStatus in ['pending', 'rejected', 'approved']
+            && userBefore.approvalStatus == previousStatus
+            && tailorBefore.verificationStatus == previousStatus)
+        && userAfter.approvalStatus == 'pending'
+        && tailorAfter.verificationStatus == 'pending'
+        && userAfter.updatedAt == request.time
+        && tailorAfter.updatedAt == request.time
+        && userAfter.uid == uid
+        && userAfter.role == 'tailor'
+        && tailorBefore.ownerId == uid
+        && tailorAfter.ownerId == uid
+        && verificationAfter.ownerId == uid
+        && verificationAfter.verificationStatus == 'pending'
+        && (newApplication
+          ? !exists(verificationPath)
+          : exists(verificationPath)
+            && get(verificationPath).data.ownerId == uid
+            && get(verificationPath).data.verificationStatus == previousStatus);
+    }
+
+    function validOptionalMeasurementProfileFields(data) {
+      return (!('heightCm' in data)
+          || data.heightCm == null
+          || (data.heightCm is number && data.heightCm >= 100 && data.heightCm <= 230))
+        && (!('calibrationHeightCm' in data)
+          || data.calibrationHeightCm == null
+          || (data.calibrationHeightCm is number && data.calibrationHeightCm >= 100 && data.calibrationHeightCm <= 230))
+        && (!('measurementSources' in data)
+          || data.measurementSources is map)
+        && (!('confidenceStatus' in data)
+          || data.confidenceStatus is map)
+        && (!('verificationStatus' in data)
+          || data.verificationStatus in ['unverified', 'partially-verified', 'verified'])
+        && (!('avatarParameters' in data)
+          || data.avatarParameters == null
+          || data.avatarParameters is map)
+        && (!('estimatedMeasurements' in data)
+          || data.estimatedMeasurements is map)
+        && (!('measurementHistory' in data)
+          || (data.measurementHistory is list && data.measurementHistory.size() <= 10))
+        && (!('measurementDate' in data)
+          || data.measurementDate is string)
+        && (!('avatarGender' in data)
+          || data.avatarGender in ['female', 'male'])
+        && (!('avatarModel' in data)
+          || data.avatarModel is string)
+        && (!('avatarType' in data)
+          || data.avatarType is string)
+        && (!('avatarMorphTargetsApplied' in data)
+          || data.avatarMorphTargetsApplied is bool)
+        && (!('avatarMorphTargetsCount' in data)
+          || data.avatarMorphTargetsCount is number)
+        && (!('measurementSourceType' in data)
+          || data.measurementSourceType is string)
+        && (!('method' in data)
+          || data.method is string)
+        && (!('suggestedSize' in data)
+          || data.suggestedSize == null
+          || data.suggestedSize is map)
+        && (!('scanMode' in data)
+          || data.scanMode is string)
+        && (!('posesCaptured' in data)
+          || data.posesCaptured is number)
+        && (!('rawPhotosUploaded' in data)
+          || data.rawPhotosUploaded == false)
+        && (!('verifiedByCustomer' in data)
+          || data.verifiedByCustomer is bool)
+        && (!('migratedFromLegacy' in data)
+          || data.migratedFromLegacy is bool);
+    }
+
+    function allowedMeasurementProfileKeys() {
+      return [
+        'customerId', 'profileName', 'dressType', 'measurementUnit',
+        'measurements', 'heightCm', 'calibrationHeightCm',
+        'measurementSources', 'confidenceStatus', 'verificationStatus',
+        'avatarParameters', 'estimatedMeasurements', 'measurementHistory',
+        'measurementDate', 'avatarGender', 'avatarModel', 'avatarType',
+        'avatarMorphTargetsApplied', 'avatarMorphTargetsCount',
+        'measurementSourceType', 'method', 'suggestedSize', 'scanMode',
+        'posesCaptured', 'rawPhotosUploaded', 'verifiedByCustomer',
+        'migratedFromLegacy', 'createdAt', 'updatedAt'
+      ];
+    }
+
+    function validMeasurementProfileCreate(uid, data) {
+      return isOwner(uid)
+        && data.keys().hasAll([
+          'customerId', 'profileName', 'dressType', 'measurementUnit',
+          'measurements', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly(allowedMeasurementProfileKeys())
+        && data.customerId is string
+        && data.customerId == uid
+        && data.profileName is string
+        && data.profileName.size() > 0
+        && data.profileName.size() <= 100
+        && data.dressType is string
+        && data.dressType.size() > 0
+        && data.dressType.size() <= 60
+        && data.measurementUnit in ['cm', 'in']
+        && data.measurements is map
+        && data.createdAt is timestamp
+        && data.createdAt <= request.time
+        && data.updatedAt == request.time
+        && validOptionalMeasurementProfileFields(data);
+    }
+
+    function validMeasurementProfileUpdate(uid, before, after) {
+      let changed = after.diff(before).affectedKeys();
+      return isOwner(uid)
+        && before.customerId == uid
+        && after.customerId == uid
+        && after.customerId == before.customerId
+        && after.createdAt == before.createdAt
+        && after.keys().hasAll([
+          'customerId', 'profileName', 'dressType', 'measurementUnit',
+          'measurements', 'createdAt', 'updatedAt'
+        ])
+        && after.keys().hasOnly(allowedMeasurementProfileKeys())
+        && changed.hasOnly([
+          'profileName', 'dressType', 'measurementUnit',
+          'measurements', 'heightCm', 'calibrationHeightCm',
+          'measurementSources', 'confidenceStatus', 'verificationStatus',
+          'avatarParameters', 'estimatedMeasurements', 'measurementHistory',
+          'measurementDate', 'avatarGender', 'avatarModel', 'avatarType',
+          'avatarMorphTargetsApplied', 'avatarMorphTargetsCount',
+          'measurementSourceType', 'method', 'suggestedSize', 'scanMode',
+          'posesCaptured', 'rawPhotosUploaded', 'verifiedByCustomer',
+          'migratedFromLegacy', 'updatedAt'
+        ])
+        && after.profileName is string
+        && after.profileName.size() > 0
+        && after.profileName.size() <= 100
+        && after.dressType is string
+        && after.dressType.size() > 0
+        && after.dressType.size() <= 60
+        && after.measurementUnit in ['cm', 'in']
+        && after.measurements is map
+        && after.updatedAt == request.time
+        && validOptionalMeasurementProfileFields(after);
+    }
+
+    function validBookingMeasurementSnapshot(data) {
+      let pid = data.measurementProfileId;
+      let s = data.measurementSnapshot;
+      let profilePath = /databases/$(database)/documents/users/$(request.auth.uid)/measurementProfiles/$(pid);
+      let profileData = get(profilePath).data;
+      return pid is string
+        && pid.size() > 0
+        && s is map
+        && s.profileId == pid
+        && s.dressType is string
+        && s.measurementUnit in ['cm', 'in']
+        && s.measurements is map
+        && (!('profileName' in s) || s.profileName is string)
+        && exists(profilePath)
+        && profileData.customerId == request.auth.uid
+        && s.dressType == profileData.dressType
+        && s.measurementUnit == profileData.measurementUnit
+        && s.measurements == profileData.measurements;
+    }
+
+    function validBookingCreate(data) {
+      let keys = data.keys();
+      return isOwner(data.customerId)
+        && data.status == 'Booking Received'
+        && data.stage == 'Booking Confirmed'
+        && data.dressType is string
+        && data.fabricType is string
+        && data.colour is string
+        && data.quantity is number
+        && data.quantity >= 1
+        && data.quantity <= 20
+        && data.expectedDeliveryDate is string
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && !keys.hasAny(forbiddenInitialBookingFields())
+        && matchesCustomerProfile(request.auth.uid, data.customerDetails)
+        && validBookingMeasurementSnapshot(data)
+        && validInitialFabricArrangement(data.fabricArrangement)
+        && (!('selectedDesign' in data)
+          || data.selectedDesign == null
+          || validSelectedDesign(data.selectedDesign, data.tailorId));
+    }
+
+    match /users/{uid} {
+      match /measurementProfiles/{profileId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if validMeasurementProfileCreate(uid, request.resource.data);
+        allow update: if validMeasurementProfileUpdate(uid, resource.data, request.resource.data);
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isAdmin()
+        || (isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.role in ['customer', 'tailor']
+        && request.resource.data.accountStatus == 'active'
+        && request.resource.data.keys().hasAll([
+          'uid', 'fullName', 'email', 'phone', 'role', 'address', 'city',
+          'state', 'pincode', 'profileImageUrl', 'accountStatus', 'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'phone', 'role', 'address', 'city',
+          'state', 'pincode', 'profileImageUrl', 'accountStatus', 'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.fullName is string
+        && request.resource.data.email is string
+        && request.resource.data.phone is string
+        && request.resource.data.address is string
+        && request.resource.data.city is string
+        && request.resource.data.state is string
+        && request.resource.data.pincode is string
+        && request.resource.data.profileImageUrl is string
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp);
+      allow update: if (isOwner(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.accountStatus == resource.data.accountStatus
+        && request.resource.data.keys().hasAll([
+          'uid', 'fullName', 'email', 'phone', 'role', 'address', 'city',
+          'state', 'pincode', 'profileImageUrl', 'accountStatus', 'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fullName', 'email', 'phone', 'address', 'city', 'state', 'pincode',
+          'profileImageUrl', 'updatedAt'
+        ]))
+        || (isAdmin()
+          && approvalBatchMatches(uid, request.resource.data.approvalStatus))
+        || (isTailorOwner(uid)
+          && tailorSubmissionBatchMatches(
+            uid,
+            resource.data.approvalStatus,
+            !exists(/databases/$(database)/documents/tailorVerifications/$(uid))
+          )
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'approvalStatus', 'updatedAt', 'fullName', 'phone', 'address',
+            'city', 'state', 'pincode', 'profileImageUrl'
+          ]))
+        || (isAdmin()
+          && request.resource.data.accountStatus in ['active', 'suspended']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'accountStatus', 'updatedAt'
+          ]));
+      allow delete: if isAdmin();
+    }
+
+    match /tailors/{uid} {
+      allow read: if isOwner(uid)
+        || isAdmin()
+        || (resource.data.verificationStatus == 'approved');
+      allow create: if isAdmin()
+        || (isTailorOwner(uid)
+        && request.resource.data.ownerId == uid
+        && request.resource.data.verificationStatus == 'pending'
+        && request.resource.data.keys().hasAll([
+          'ownerId', 'shopName', 'email', 'phone', 'experience',
+          'specializations', 'address', 'city', 'state', 'pincode',
+          'description', 'portfolioImageUrls', 'verificationStatus',
+          'subscriptionPlan', 'rating', 'totalReviews', 'services', 'pricing', 'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'ownerId', 'shopName', 'email', 'phone', 'experience',
+          'specializations', 'address', 'city', 'state', 'pincode',
+          'description', 'portfolioImageUrls', 'verificationStatus',
+          'subscriptionPlan', 'rating', 'totalReviews', 'services', 'pricing', 'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.shopName is string
+        && request.resource.data.email is string
+        && request.resource.data.phone is string
+        && request.resource.data.experience is number
+        && request.resource.data.specializations is list
+        && request.resource.data.address is string
+        && request.resource.data.city is string
+        && request.resource.data.state is string
+        && request.resource.data.pincode is string
+        && request.resource.data.description is string
+        && request.resource.data.portfolioImageUrls is list
+        && (!('services' in request.resource.data)
+          || request.resource.data.services is list)
+        && (!('pricing' in request.resource.data)
+          || request.resource.data.pricing is string)
+        && request.resource.data.subscriptionPlan == 'FREE'
+        && request.resource.data.rating == 0
+        && request.resource.data.totalReviews == 0
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp);
+      allow update: if (isAdmin()
+          && approvalBatchMatches(uid, request.resource.data.verificationStatus))
+        || (isAdmin()
+          && specializationApprovalBatchMatches(uid))
+        || (isTailorOwner(uid)
+          && tailorSubmissionBatchMatches(
+            uid,
+            resource.data.verificationStatus,
+            !exists(/databases/$(database)/documents/tailorVerifications/$(uid))
+          )
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'verificationStatus', 'updatedAt', 'shopName', 'phone', 'experience',
+            'specializations', 'specializationIds', 'address', 'city', 'district',
+            'state', 'pincode', 'description', 'profileImageUrl', 'services', 'pricing'
+          ]))
+        || (isAdmin()
+          && request.resource.data.accountStatus in ['active', 'suspended']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'accountStatus', 'verificationStatus',
+            'suspendedVerificationStatus', 'updatedAt'
+          ])
+          && (
+            request.resource.data.verificationStatus == resource.data.verificationStatus
+            || (resource.data.verificationStatus == 'approved'
+              && request.resource.data.verificationStatus == 'suspended'
+              && request.resource.data.suspendedVerificationStatus == 'approved')
+            || (resource.data.verificationStatus == 'suspended'
+              && request.resource.data.verificationStatus == resource.data.suspendedVerificationStatus)
+          ));
+      allow delete: if isAdmin();
+    }
+
+    match /services/{serviceId} {
+      allow read: if resource.data.active == true
+        || isAdmin()
+        || (signedIn() && resource.data.tailorId == request.auth.uid);
+      allow create: if isAdmin()
+        || (isApprovedTailor(request.resource.data.tailorId)
+          && request.resource.data.tailorId == request.auth.uid
+          && request.resource.data.keys().hasAll([
+            'tailorId', 'name', 'description', 'category', 'price',
+            'active', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'tailorId', 'name', 'description', 'category', 'price',
+            'active', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.price is number
+          && request.resource.data.price >= 0
+          && request.resource.data.active is bool
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time);
+      allow update: if isAdmin()
+        || (isApprovedTailor(resource.data.tailorId)
+          && request.resource.data.tailorId == request.auth.uid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'description', 'category', 'price', 'active', 'updatedAt'
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.price is number
+          && request.resource.data.price >= 0
+          && request.resource.data.active is bool
+          && request.resource.data.updatedAt == request.time);
+      allow delete: if isAdmin()
+        || (isApprovedTailor(resource.data.tailorId)
+          && resource.data.tailorId == request.auth.uid);
+    }
+
+    match /tailorAvailability/{tailorId} {
+      allow read: if isAdmin()
+        || (signedIn() && request.auth.uid == tailorId)
+        || isPublicApprovedTailor(tailorId);
+      allow create: if isAdmin()
+        || (isApprovedTailor(tailorId)
+          && request.auth.uid == tailorId
+          && request.resource.data.tailorId == tailorId
+          && request.resource.data.keys().hasOnly([
+            'tailorId', 'workingDays', 'startTime', 'endTime',
+            'unavailableDates', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.workingDays is list
+          && request.resource.data.workingDays.size() <= 7
+          && request.resource.data.workingDays.hasOnly([
+            'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+            'Friday', 'Saturday', 'Sunday'
+          ])
+          && request.resource.data.startTime is string
+          && request.resource.data.endTime is string
+          && request.resource.data.unavailableDates is list
+          && request.resource.data.unavailableDates.size() <= 100
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.createdAt == request.time);
+      allow update: if isAdmin()
+        || (isApprovedTailor(tailorId)
+          && request.auth.uid == tailorId
+          && request.resource.data.tailorId == tailorId
+          && request.resource.data.keys().hasOnly([
+            'tailorId', 'workingDays', 'startTime', 'endTime',
+            'unavailableDates', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.workingDays is list
+          && request.resource.data.workingDays.size() <= 7
+          && request.resource.data.workingDays.hasOnly([
+            'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+            'Friday', 'Saturday', 'Sunday'
+          ])
+          && request.resource.data.startTime is string
+          && request.resource.data.endTime is string
+          && request.resource.data.unavailableDates is list
+          && request.resource.data.unavailableDates.size() <= 100
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time);
+      allow delete: if isAdmin()
+        || (isApprovedTailor(tailorId) && request.auth.uid == tailorId);
+    }
+
+    match /savedTailors/{savedTailorId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.tailorId is string
+        && exists(/databases/$(database)/documents/tailors/$(request.resource.data.tailorId))
+        && get(/databases/$(database)/documents/tailors/$(request.resource.data.tailorId)).data.verificationStatus == 'approved'
+        && request.resource.data.createdAt is timestamp;
+      allow update: if false;
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.customerId == request.auth.uid);
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /specializationRequests/{requestId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.tailorId == request.auth.uid);
+      allow create: if isTailorOwner(request.resource.data.tailorId)
+        && request.resource.data.tailorId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasAll([
+          'tailorId', 'ownerId', 'tailorName', 'specializationName',
+          'normalizedName', 'description', 'group', 'status', 'submittedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'tailorId', 'ownerId', 'tailorName', 'specializationName',
+          'normalizedName', 'description', 'group', 'status', 'submittedAt'
+        ])
+        && request.resource.data.tailorName is string
+        && request.resource.data.specializationName is string
+        && request.resource.data.specializationName.size() >= 3
+        && request.resource.data.specializationName.size() <= 60
+        && request.resource.data.normalizedName is string
+        && request.resource.data.normalizedName.size() > 0
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 300
+        && request.resource.data.group in [
+          'Traditional Wear', 'Designer Wear', 'Bridal Wear',
+          'Embroidery & Handwork', 'Other Expertise'
+        ]
+        && request.resource.data.submittedAt is timestamp;
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.tailorId == resource.data.tailorId
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.tailorName == resource.data.tailorName
+        && request.resource.data.specializationName == resource.data.specializationName
+        && request.resource.data.normalizedName == resource.data.normalizedName
+        && request.resource.data.description == resource.data.description
+        && request.resource.data.submittedAt == resource.data.submittedAt
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'reviewedBy', 'reviewedAt', 'rejectionReason'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasAll([
+          'status', 'reviewedBy', 'reviewedAt'
+        ])
+        && (request.resource.data.status == 'approved'
+          ? !('rejectionReason' in request.resource.data)
+          : request.resource.data.rejectionReason is string
+            && request.resource.data.rejectionReason.size() >= 1
+            && request.resource.data.rejectionReason.size() <= 300);
+      allow delete: if false;
+    }
+    
+    match /designs/{designId} {
+      allow read: if resource.data.public == true
+        || isAdmin()
+        || (signedIn() && resource.data.tailorId == request.auth.uid);
+      allow create: if isApprovedTailor(request.resource.data.tailorId)
+        && request.resource.data.title is string
+        && request.resource.data.category is string
+        && request.resource.data.public is bool
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if isAdmin()
+        || (isApprovedTailor(resource.data.tailorId)
+          && request.resource.data.tailorId == resource.data.tailorId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title', 'description', 'category', 'dressType', 'fabricType',
+            'colour', 'startingPrice', 'availableServices', 'duration',
+            'public', 'facilities', 'imageDataUrl', 'imageUrl',
+            'imageDocumentId', 'updatedAt'
+          ]));
+      allow delete: if isAdmin()
+        || isApprovedTailor(resource.data.tailorId);
+    }
+
+    // Legacy top-level collection retained for backward compatibility and safe migration
+    // to users/{uid}/measurementProfiles/{profileId}.
+    match /measurements/{measurementId} {
+      allow read: if isOwner(resource.data.customerId) || isAdmin();
+      allow create: if isOwner(request.resource.data.customerId)
+        && request.resource.data.profileName is string
+        && request.resource.data.dressType is string
+        && request.resource.data.measurementUnit in ['cm', 'in']
+        && request.resource.data.measurements is map
+        && (!('heightCm' in request.resource.data)
+          || (request.resource.data.heightCm is number
+            && request.resource.data.heightCm >= 120
+            && request.resource.data.heightCm <= 230))
+        && (!('measurementSources' in request.resource.data)
+          || request.resource.data.measurementSources is map)
+        && (!('confidenceStatus' in request.resource.data)
+          || request.resource.data.confidenceStatus is map)
+        && (!('verificationStatus' in request.resource.data)
+          || request.resource.data.verificationStatus in ['unverified', 'partially-verified', 'verified'])
+        && (!('avatarParameters' in request.resource.data)
+          || request.resource.data.avatarParameters is map)
+        && (!('measurementHistory' in request.resource.data)
+          || (request.resource.data.measurementHistory is list
+            && request.resource.data.measurementHistory.size() <= 10))
+        && (!('estimatedMeasurements' in request.resource.data)
+          || request.resource.data.estimatedMeasurements is map)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if (isOwner(resource.data.customerId)
+        && isOwner(request.resource.data.customerId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'profileName', 'dressType', 'measurements',
+          'measurementUnit', 'heightCm', 'measurementSources',
+          'confidenceStatus', 'verificationStatus', 'avatarParameters',
+          'measurementHistory', 'estimatedMeasurements', 'updatedAt'
+        ])
+        && (!('heightCm' in request.resource.data)
+          || (request.resource.data.heightCm is number
+            && request.resource.data.heightCm >= 120
+            && request.resource.data.heightCm <= 230))
+        && (!('measurementSources' in request.resource.data)
+          || request.resource.data.measurementSources is map)
+        && (!('confidenceStatus' in request.resource.data)
+          || request.resource.data.confidenceStatus is map)
+        && (!('verificationStatus' in request.resource.data)
+          || request.resource.data.verificationStatus in ['unverified', 'partially-verified', 'verified'])
+        && (!('avatarParameters' in request.resource.data)
+          || request.resource.data.avatarParameters is map)
+        && (!('measurementHistory' in request.resource.data)
+          || (request.resource.data.measurementHistory is list
+            && request.resource.data.measurementHistory.size() <= 10))
+        && (!('estimatedMeasurements' in request.resource.data)
+          || request.resource.data.estimatedMeasurements is map))
+        || isAdmin();
+      allow delete: if isOwner(resource.data.customerId) || isAdmin();
+    }
+
+    match /fabricTracking/{trackingId} {
+      allow read: if isAdmin()
+        || isOwner(resource.data.customerId)
+        || (isOwner(resource.data.tailorId)
+          && isActiveApprovedTailor(resource.data.tailorId));
+      allow create: if isActiveCustomer(request.auth.uid)
+        && isActiveApprovedTailor(request.resource.data.tailorId)
+        && validInitialFabricTracking(trackingId, request.resource.data);
+      allow update: if isActiveApprovedTailor(resource.data.tailorId)
+        && validFabricTrackingUpdate(resource.data, request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isOwner(resource.data.customerId)
+        || (signedIn() && resource.data.tailorId == request.auth.uid)
+        || isAdmin();
+      allow create: if validBookingCreate(request.resource.data);
+      allow update: if (isAdmin()
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(protectedBookingPaymentFields())
+          && doesNotClientMarkBookingDelivered())
+        || validBookingQuotationUpdate(bookingId)
+        || (isOwner(resource.data.customerId)
+          && validCustomerQuotationResponse())
+        || (signedIn()
+          && resource.data.tailorId == request.auth.uid
+          && request.resource.data.customerId == resource.data.customerId
+          && request.resource.data.tailorId == resource.data.tailorId
+          && request.resource.data.status in [
+            'Booking Received', 'Measurements Received', 'Fabric Received',
+            'Cutting Started', 'Stitching in Progress', 'Quality Checking',
+            'Ready for Trial', 'Ready for Delivery', 'Accepted', 'In Progress', 'Rejected',
+            'Completed', 'Cancelled'
+          ]
+          && request.resource.data.stage in [
+            'Booking Confirmed', 'Measurements Received', 'Fabric Received',
+            'Cutting Started', 'Stitching in Progress', 'Quality Checking',
+            'Ready for Trial', 'Ready for Delivery', 'Completed'
+          ]
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'stage', 'progressNotes', 'expectedDeliveryDate', 'updatedAt'
+          ])
+          && hasNoQuotationChanges()
+          && doesNotClientMarkBookingDelivered()
+          && request.resource.data.updatedAt is timestamp)
+        || (signedIn()
+          && isApprovedTailor(resource.data.tailorId)
+          && request.resource.data.customerId == resource.data.customerId
+          && request.resource.data.tailorId == resource.data.tailorId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'fabricArrangement', 'updatedAt'
+          ])
+          && request.resource.data.diff(resource.data).affectedKeys().hasAll([
+            'fabricArrangement', 'updatedAt'
+          ])
+          && validFabricHandoverUpdate(
+            resource.data.fabricArrangement,
+            request.resource.data.fabricArrangement
+          )
+          && hasNoQuotationChanges()
+          && request.resource.data.updatedAt == request.time)
+        || (isOwner(resource.data.customerId)
+          && request.resource.data.customerId == resource.data.customerId
+          && resource.data.status == 'Booking Received'
+          && request.resource.data.status == 'Cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'updatedAt'
+          ])
+          && hasNoQuotationChanges()
+          && request.resource.data.updatedAt == request.time);
+      allow delete: if isAdmin();
+    }
+
+    match /bookingImages/{bookingId} {
+      allow read: if isOwner(resource.data.customerId)
+        || (signedIn() && resource.data.tailorId == request.auth.uid)
+        || isAdmin();
+      allow create: if signedIn()
+        && isOwner(request.resource.data.customerId)
+        && exists(/databases/$(database)/documents/bookings/$(bookingId))
+        && get(/databases/$(database)/documents/bookings/$(bookingId)).data.customerId == request.auth.uid
+        && get(/databases/$(database)/documents/bookings/$(bookingId)).data.tailorId == request.resource.data.tailorId
+        && request.resource.data.imageDataUrl is string
+        && request.resource.data.imageDataUrl.size() <= 350000
+        && request.resource.data.sizeBytes is number
+        && request.resource.data.sizeBytes <= 256000;
+      allow update: if isAdmin();
+      allow delete: if isOwner(resource.data.customerId) || isAdmin();
+    }
+
+    match /designImages/{designId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.tailorId == request.auth.uid)
+        || (exists(/databases/$(database)/documents/designs/$(resource.data.designId))
+          && get(/databases/$(database)/documents/designs/$(resource.data.designId)).data.public == true);
+      allow create: if isApprovedTailor(request.resource.data.tailorId)
+        && exists(/databases/$(database)/documents/designs/$(request.resource.data.designId))
+        && get(/databases/$(database)/documents/designs/$(request.resource.data.designId)).data.tailorId == request.auth.uid
+        && request.resource.data.imageDataUrl is string
+        && request.resource.data.imageDataUrl.size() <= 350000
+        && request.resource.data.sizeBytes is number
+        && request.resource.data.sizeBytes <= 256000;
+      allow update: if isApprovedTailor(resource.data.tailorId) || isAdmin();
+      allow delete: if isApprovedTailor(resource.data.tailorId) || isAdmin();
+    }
+
+    match /favourites/{favouriteId} {
+      allow read: if isOwner(resource.data.customerId) || isAdmin();
+      allow create: if isOwner(request.resource.data.customerId)
+        && request.resource.data.designId is string
+        && request.resource.data.tailorId is string
+        && request.resource.data.createdAt is timestamp;
+      allow update: if isOwner(resource.data.customerId)
+        && request.resource.data.customerId == resource.data.customerId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(resource.data.customerId) || isAdmin();
+    }
+
+    match /alterations/{alterationId} {
+      allow read: if isOwner(resource.data.customerId)
+        || (signedIn() && resource.data.tailorId == request.auth.uid)
+        || isAdmin();
+      allow create: if isOwner(request.resource.data.customerId)
+        && exists(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId))
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.customerId == request.auth.uid
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.tailorId == request.resource.data.tailorId
+        && request.resource.data.alterationType is string
+        && request.resource.data.description is string
+        && request.resource.data.status == 'Requested'
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.tailorId == request.auth.uid
+          && request.resource.data.customerId == resource.data.customerId
+          && request.resource.data.bookingId == resource.data.bookingId
+          && request.resource.data.status in ['Requested', 'Accepted', 'Rejected', 'Scheduled', 'Completed', 'Cancelled']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'tailorResponse', 'appointmentDate', 'appointmentTime',
+            'alterationNotes', 'updatedAt'
+          ]))
+        || (isOwner(resource.data.customerId)
+          && request.resource.data.status == 'Cancelled'
+          && request.resource.data.tailorId == resource.data.tailorId
+          && request.resource.data.bookingId == resource.data.bookingId
+          && resource.data.status in ['Requested', 'Accepted']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'updatedAt'
+          ]));
+      allow delete: if isAdmin();
+    }
+
+    match /alterationImages/{alterationId} {
+      allow read: if isOwner(resource.data.customerId)
+        || (signedIn() && resource.data.tailorId == request.auth.uid)
+        || isAdmin();
+      allow create: if isOwner(request.resource.data.customerId)
+        && exists(/databases/$(database)/documents/alterations/$(alterationId))
+        && get(/databases/$(database)/documents/alterations/$(alterationId)).data.customerId == request.auth.uid
+        && request.resource.data.imageDataUrl is string
+        && request.resource.data.imageDataUrl.size() <= 350000
+        && request.resource.data.sizeBytes is number
+        && request.resource.data.sizeBytes <= 256000;
+      allow update: if isAdmin();
+      allow delete: if isOwner(resource.data.customerId) || isAdmin();
+    }
+
+    match /fabrics/{fabricId} {
+      allow read: if resource.data.available == true
+        || isAdmin()
+        || (signedIn() && resource.data.tailorId == request.auth.uid);
+      allow create: if isApprovedTailor(request.resource.data.tailorId)
+        && request.resource.data.name is string
+        && request.resource.data.category is string
+        && request.resource.data.price is number
+        && request.resource.data.available is bool
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if isAdmin()
+        || (isApprovedTailor(resource.data.tailorId)
+          && request.resource.data.tailorId == resource.data.tailorId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'category', 'colour', 'description', 'price',
+            'quantity', 'available', 'accessories', 'imageUrl',
+            'imageDataUrl', 'imageDocumentId', 'updatedAt'
+          ]));
+      allow delete: if isAdmin()
+        || isApprovedTailor(resource.data.tailorId);
+    }
+
+    match /designSuggestions/{suggestionId} {
+      allow read: if isOwner(resource.data.customerId) || isAdmin();
+      allow create: if isOwner(request.resource.data.customerId)
+        && request.resource.data.preferences is map
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if isOwner(resource.data.customerId)
+        && request.resource.data.customerId == resource.data.customerId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'preferences', 'suggestions', 'selectedSuggestion',
+          'tailorId', 'updatedAt'
+        ]);
+      allow delete: if isOwner(resource.data.customerId) || isAdmin();
+    }
+
+    match /quotations/{quotationId} {
+      allow read: if isOwner(resource.data.customerId)
+        || (signedIn() && resource.data.tailorId == request.auth.uid)
+        || isAdmin();
+      allow create: if isApprovedTailor(request.resource.data.tailorId)
+        && request.resource.data.tailorId == request.auth.uid
+        && request.resource.data.bookingId is string
+        && quotationId == request.resource.data.bookingId
+        && exists(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId))
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.customerId == request.resource.data.customerId
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.tailorId == request.auth.uid
+        && request.resource.data.keys().hasAll([
+          'bookingId', 'customerId', 'tailorId', 'stitchingCharges',
+          'designCharges', 'fabricCharges', 'deliveryCharges',
+          'advancePercentage', 'totalAmount', 'advanceAmount',
+          'remainingAmount', 'estimatedCompletionDays', 'pricingNotes',
+          'quotationStatus', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'bookingId', 'customerId', 'tailorId', 'stitchingCharges',
+          'designCharges', 'fabricCharges', 'deliveryCharges',
+          'advancePercentage', 'totalAmount', 'advanceAmount',
+          'remainingAmount', 'estimatedCompletionDays', 'pricingNotes',
+          'quotationStatus', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.stitchingCharges is number
+        && request.resource.data.stitchingCharges >= 0
+        && request.resource.data.designCharges is number
+        && request.resource.data.designCharges >= 0
+        && request.resource.data.fabricCharges is number
+        && request.resource.data.fabricCharges >= 0
+        && request.resource.data.deliveryCharges is number
+        && request.resource.data.deliveryCharges >= 0
+        && request.resource.data.advancePercentage is number
+        && request.resource.data.advancePercentage >= 0
+        && request.resource.data.advancePercentage <= 100
+        && request.resource.data.totalAmount is number
+        && request.resource.data.totalAmount >= 0
+        && request.resource.data.advanceAmount is number
+        && request.resource.data.advanceAmount >= 0
+        && request.resource.data.remainingAmount is number
+        && request.resource.data.remainingAmount >= 0
+        && request.resource.data.estimatedCompletionDays is number
+        && request.resource.data.estimatedCompletionDays >= 1
+        && request.resource.data.pricingNotes is string
+        && request.resource.data.pricingNotes.size() <= 2000
+        && request.resource.data.quotationStatus == 'Sent'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin()
+        || (isApprovedTailor(resource.data.tailorId)
+          && resource.data.tailorId == request.auth.uid
+          && request.resource.data.bookingId == resource.data.bookingId
+          && request.resource.data.customerId == resource.data.customerId
+          && request.resource.data.tailorId == resource.data.tailorId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'stitchingCharges', 'designCharges', 'fabricCharges',
+            'deliveryCharges', 'advancePercentage', 'totalAmount',
+            'advanceAmount', 'remainingAmount', 'estimatedCompletionDays',
+            'pricingNotes', 'quotationStatus', 'updatedAt'
+          ]))
+        || (isOwner(resource.data.customerId)
+          && request.resource.data.customerId == resource.data.customerId
+          && request.resource.data.bookingId == resource.data.bookingId
+          && request.resource.data.tailorId == resource.data.tailorId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'quotationStatus', 'responseAt', 'updatedAt'
+          ])
+          && request.resource.data.quotationStatus in ['Accepted', 'Rejected', 'Changes Requested']);
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow read: if isOwner(resource.data.customerId)
+        || (signedIn() && resource.data.tailorId == request.auth.uid)
+        || isAdmin();
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /payments/{paymentId} {
+      allow read: if isOwner(resource.data.customerId)
+        || isAdmin()
+        || (isTailorOwner(request.auth.uid)
+          && resource.data.tailorId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /commissions/{commissionId} {
+      allow read: if isAdmin()
+        || (isActiveApprovedTailor(request.auth.uid)
+          && resource.data.tailorId == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    match /subscriptions/{subscriptionId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.tailorId == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    match /promotions/{promotionId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.tailorId == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.keys().hasAll([
+          'customerId', 'tailorId', 'bookingId', 'rating', 'text', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'customerId', 'customerName', 'tailorId', 'tailorName',
+          'bookingId', 'rating', 'text', 'createdAt'
+        ])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.bookingId is string
+        && request.resource.data.tailorId is string
+        && request.resource.data.createdAt == request.time
+        && reviewId == request.auth.uid + '_' + request.resource.data.bookingId
+        && exists(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId))
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.customerId == request.auth.uid
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.tailorId == request.resource.data.tailorId
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.status in ['Completed', 'Delivered'];
+      allow update, delete: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isOwner(resource.data.userId);
+      allow update: if isOwner(resource.data.userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'read', 'readAt', 'updatedAt'
+        ])
+        && request.resource.data.read == true
+        && request.resource.data.readAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow create: if isAdmin()
+        || (isApprovedTailor(request.auth.uid)
+          && request.resource.data.tailorId == request.auth.uid
+          && validQuotationNotification())
+        || (signedIn()
+          && validNewBookingNotification(notificationId));
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    match /supportTickets/{ticketId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if signedIn() && isOwner(request.resource.data.userId);
+      allow update: if isAdmin()
+        || (isOwner(resource.data.userId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.status == resource.data.status);
+      allow delete: if isAdmin();
+    }
+
+    match /platformSettings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    
+
+    // ========================================
+    // TAILOR VERIFICATION APPLICATION
+    // ========================================
+
+    match /tailorVerifications/{uid} {
+
+      // Owner and admin can view verification
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Tailor submits their own application
+      allow create: if isTailorOwner(uid)
+        && exists(/databases/$(database)/documents/tailors/$(uid))
+        && get(/databases/$(database)/documents/tailors/$(uid)).data.ownerId == uid
+        && get(/databases/$(database)/documents/tailors/$(uid)).data.verificationStatus == 'pending'
+        && request.resource.data.ownerId == uid
+        && request.resource.data.verificationStatus == 'pending'
+        && request.resource.data.personalDetails is map
+        && validIdentityVerification(request.resource.data.identityVerification)
+        && request.resource.data.businessDetails is map
+        && request.resource.data.professionalDetails is map
+        && request.resource.data.addressDetails is map
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.keys().hasAll([
+          'ownerId',
+          'personalDetails',
+          'businessDetails',
+          'professionalDetails',
+          'addressDetails',
+          'identityVerification',
+          'verificationStatus',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'ownerId',
+          'personalDetails',
+          'businessDetails',
+          'professionalDetails',
+          'addressDetails',
+          'identityVerification',
+          'verificationStatus',
+          'createdAt',
+          'updatedAt'
+        ]);
+
+      // Owners can submit edits for admin review but cannot approve themselves.
+      allow update: if (
+        isTailorOwner(uid)
+        && request.resource.data.verificationStatus in ['pending']
+        && resource.data.verificationStatus in ['pending', 'rejected', 'approved']
+        && get(/databases/$(database)/documents/tailors/$(uid)).data.ownerId == uid
+        && get(/databases/$(database)/documents/tailors/$(uid)).data.verificationStatus
+          == resource.data.verificationStatus
+        && get(/databases/$(database)/documents/users/$(uid)).data.approvalStatus
+          == resource.data.verificationStatus
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.personalDetails is map
+        && validIdentityVerification(request.resource.data.identityVerification)
+        && request.resource.data.businessDetails is map
+        && request.resource.data.professionalDetails is map
+        && request.resource.data.addressDetails is map
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'personalDetails',
+            'businessDetails',
+            'professionalDetails',
+            'addressDetails',
+            'identityVerification',
+            'verificationStatus',
+            'updatedAt'
+          ])
+      )
+
+      // Only admin can approve or reject
+      || (
+        isAdmin()
+        && approvalBatchMatches(uid, request.resource.data.verificationStatus)
+      );
+
+      // Only admin can delete verification application
+      allow delete: if isAdmin();
+
+
+      // ========================================
+      // VERIFICATION DOCUMENTS / IMAGES
+      // Stored in Firestore as Base64
+      // No Firebase Storage required
+      // ========================================
+
+      match /files/{fileId} {
+
+        // Only approved tailor photos are public; other documents remain private.
+        allow read: if isOwner(uid)
+          || isAdmin()
+          || (isPublicApprovedTailor(uid)
+            && resource.data.category in [
+              'profile_photo',
+              'shop_front',
+              'shop_interior',
+              'portfolio_photo'
+            ]
+            && resource.data.contentType in [
+              'image/jpeg', 'image/png', 'image/webp'
+            ]);
+
+        // File replacements must be part of an authorized pending/re-review batch.
+        allow create: if isTailorOwner(uid)
+
+          && exists(
+            /databases/$(database)/documents/tailorVerifications/$(uid)
+          )
+
+          && (
+            get(
+              /databases/$(database)/documents/tailorVerifications/$(uid)
+            ).data.verificationStatus == 'pending'
+            || getAfter(
+              /databases/$(database)/documents/tailorVerifications/$(uid)
+            ).data.verificationStatus == 'pending'
+          )
+
+          && request.resource.data.ownerId == uid
+
+          && request.resource.data.category is string
+
+          && request.resource.data.fileName is string
+
+          && request.resource.data.contentType
+             in [
+               'image/jpeg',
+               'image/png',
+               'image/webp',
+               'application/pdf'
+             ]
+
+          && request.resource.data.dataUrl is string
+
+          && request.resource.data.dataUrl.size() <= 350000
+
+          && request.resource.data.sizeBytes is number
+
+          && request.resource.data.sizeBytes > 0
+
+          && request.resource.data.sizeBytes <= 256000
+
+          && request.resource.data.createdAt is timestamp
+
+          // portfolioOrder is optional.
+          // It is used to preserve portfolio image order.
+          && (
+            !('portfolioOrder' in request.resource.data)
+            || request.resource.data.portfolioOrder is number
+          )
+
+          && request.resource.data.keys().hasAll([
+            'ownerId',
+            'category',
+            'fileName',
+            'contentType',
+            'dataUrl',
+            'sizeBytes',
+            'createdAt'
+          ])
+
+          && request.resource.data.keys().hasOnly([
+            'ownerId',
+            'category',
+            'fileName',
+            'contentType',
+            'dataUrl',
+            'sizeBytes',
+            'createdAt',
+            'portfolioOrder'
+          ]);
+
+        // Only admin can update uploaded verification files
+        allow update: if isAdmin();
+
+        // Owners can remove files only while pending or in the same re-review batch.
+        allow delete: if isAdmin()
+          || (isTailorOwner(uid)
+            && exists(
+              /databases/$(database)/documents/tailorVerifications/$(uid)
+            )
+            && (
+              get(
+                /databases/$(database)/documents/tailorVerifications/$(uid)
+              ).data.verificationStatus == 'pending'
+              || getAfter(
+                /databases/$(database)/documents/tailorVerifications/$(uid)
+              ).data.verificationStatus == 'pending'
+            ));
+      }
+    }
+
+    
+    match /conversations/{conversationId} {
+      allow read: if isAdmin()
+        || canReadMissingCustomerConversation(conversationId)
+        || (signedIn() && request.auth.uid in resource.data.participants);
+      allow create: if signedIn()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.customerId is string
+        && request.resource.data.tailorId is string
+        && request.resource.data.customerId != request.resource.data.tailorId
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants.hasAll([
+          request.resource.data.customerId,
+          request.resource.data.tailorId
+        ])
+        && request.resource.data.customerName is string
+        && request.resource.data.tailorName is string
+        && request.resource.data.lastMessage == ''
+        && request.resource.data.lastMessageSenderId == ''
+        && request.resource.data.lastMessageTime == null
+        && request.resource.data.unreadCount is map
+        && request.resource.data.unreadCount.keys().hasOnly([
+          request.resource.data.customerId,
+          request.resource.data.tailorId
+        ])
+        && request.resource.data.unreadCount[request.resource.data.customerId] == 0
+        && request.resource.data.unreadCount[request.resource.data.tailorId] == 0
+        && request.resource.data.relatedBookingIds is list
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'customerId', 'tailorId', 'participants', 'customerName',
+          'tailorName', 'lastMessage', 'lastMessageSenderId',
+          'lastMessageTime', 'unreadCount', 'relatedBookingIds',
+          'createdAt', 'updatedAt'
+        ])
+        && isActiveCustomer(request.resource.data.customerId)
+        && isActiveApprovedTailor(request.resource.data.tailorId);
+      allow update: if isAdmin()
+        || validConversationUpdate(resource.data, request.resource.data);
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow read: if isAdmin() || conversationParticipant(conversationId);
+        allow create: if validMessageCreate(conversationId);
+        allow update: if isAdmin()
+          || validMessageReadUpdate(conversationId);
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /paymentLedger/{paymentId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /tailorSettlements/{settlementId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.tailorId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /tailorSettlements/{settlementId}/payoutHistory/{historyId} {
+      allow read: if isAdmin()
+        || (signedIn()
+          && get(/databases/$(database)/documents/tailorSettlements/$(settlementId)).data.tailorId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /tailorPayoutProfiles/{uid} {
+      allow read: if isAdmin()
+        || (isOwner(uid) && resource.data.tailorId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /{path=**}/measurementProfiles/{profileId} {
+      allow read: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

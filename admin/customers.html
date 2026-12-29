@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Customer Management — StitchHub</title>
+  <link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/css/reset.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/portal.css"><link rel="stylesheet" href="/css/portal-pages.css"><link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body data-admin-page="customers" data-portal-title="Customers">
+  <main class="portal-layout">
+    <aside class="portal-sidebar"><a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a><nav class="portal-nav"></nav><div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button">Log out</button></div></aside>
+    <section class="portal-main">
+      <header class="portal-topbar"></header>
+      <div class="portal-content"><span class="eyebrow">Marketplace accounts</span><h1>Customer Management</h1><p>Search customer accounts and review their booking history.</p><div id="admin-page-status" role="status" aria-live="polite">Loading customers…</div><div id="adminPageContent"></div></div>
+    </section>
+  </main>
+  <script type="module">
+    import { initPortal } from "/js/portal.js";
+    import { initAdminPage } from "/js/admin-pages.js";
+    initPortal("admin");
+    initAdminPage(document.body.dataset.adminPage);
+  </script>
+</body>
+</html>

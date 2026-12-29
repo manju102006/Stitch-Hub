@@ -1,0 +1,630 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tailor Verification - StitchHub</title>
+
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+
+  <style>
+    .verification-wrap {
+      max-width: 1000px;
+      margin: 25px auto;
+      background: #f7f7fa;
+      padding: 35px;
+      border-radius: 16px;
+    }
+
+    .stepper {
+      display: flex;
+      justify-content: space-between;
+      position: relative;
+      margin: 10px auto 45px;
+      max-width: 700px;
+    }
+
+    .stepper::before {
+      content: "";
+      position: absolute;
+      top: 15px;
+      left: 12%;
+      right: 12%;
+      height: 3px;
+      background: #d4d4dc;
+      z-index: 0;
+    }
+
+    .step {
+      z-index: 1;
+      text-align: center;
+      color: #777;
+      flex: 1;
+    }
+
+    .step-number {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #85858f;
+      color: white;
+      display: grid;
+      place-items: center;
+      margin: 12px auto 8px;
+      font-weight: 600;
+    }
+
+    .step.active, .step.completed {
+      color: #6846ed;
+    }
+
+    .step.active .step-number,
+    .step.completed .step-number {
+      background: #6846ed;
+    }
+
+    .step-panel {
+      display: none;
+    }
+
+    .step-panel.active {
+      display: block;
+    }
+
+    .step-panel h2 {
+      text-align: center;
+      margin-bottom: 8px;
+      font-size: 25px;
+    }
+
+    .step-description {
+      text-align: center;
+      color: #777;
+      margin-bottom: 30px;
+    }
+
+    .verification-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .identity-verification {
+      padding: 18px;
+      border: 1px solid #dedee5;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .identity-verification h3 {
+      margin: 0;
+    }
+
+    .identity-verification p,
+    .identity-verification small {
+      color: #777;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .identity-consent {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-weight: 400 !important;
+      line-height: 1.5;
+    }
+
+    .identity-verification .identity-consent input {
+      width: auto;
+      flex: 0 0 auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      margin: 3px 0 0;
+    }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #dedee5;
+      border-radius: 9px;
+      background: white;
+      font: inherit;
+      box-sizing: border-box;
+    }
+
+    .field textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .upload-box {
+      border: 1.5px dashed #b9b9c4;
+      border-radius: 12px;
+      background: white;
+      padding: 22px 15px;
+      text-align: center;
+      min-height: 130px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .upload-box i {
+      color: #6846ed;
+      width: 25px;
+      height: 25px;
+    }
+
+    .upload-box input {
+      display: none;
+    }
+
+    .file-button {
+      display: inline-block;
+      border: 1px solid #777;
+      padding: 8px 20px;
+      border-radius: 25px;
+      cursor: pointer;
+      font-size: 13px;
+      background: white;
+    }
+
+    .file-info {
+      font-size: 12px;
+      color: #6846ed;
+      overflow-wrap: anywhere;
+    }
+
+    .preview {
+      max-width: 100%;
+      max-height: 120px;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+
+    .step-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 35px;
+    }
+
+    .step-actions button {
+      min-width: 130px;
+      padding: 13px 25px;
+      border: 0;
+      border-radius: 30px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .next-btn, .submit-btn {
+      background: #6846ed;
+      color: white;
+      margin-left: auto;
+    }
+
+    .prev-btn {
+      background: #e5e5ec;
+      color: #333;
+    }
+
+    .terms {
+      display: flex;
+      gap: 10px;
+      margin-top: 25px;
+      font-size: 13px;
+      align-items: flex-start;
+    }
+
+    .terms input {
+      margin-top: 3px;
+    }
+
+    .form-message {
+      margin-top: 18px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    @media(max-width: 650px) {
+      .verification-wrap {
+        padding: 20px 14px;
+      }
+
+      .verification-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .field.full {
+        grid-column: auto;
+      }
+
+      .stepper {
+        margin-bottom: 30px;
+      }
+
+      .step {
+        font-size: 12px;
+      }
+
+      .step-panel h2 {
+        font-size: 21px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<main class="portal-layout">
+
+  <aside class="portal-sidebar">
+    <a class="brand" href="/index.html">
+      <span class="brand-mark"><i data-lucide="scissors"></i></span>
+      <span>StitchHub</span>
+    </a>
+
+    <nav class="portal-nav">
+      <a href="/tailor/dashboard.html">
+        <i data-lucide="layout-dashboard"></i> Dashboard
+      </a>
+      <a class="active" href="/tailor/verification.html">
+        <i data-lucide="badge-check"></i> Verification
+      </a>
+    </nav>
+
+    <div class="portal-sidebar-bottom">
+      <button class="btn btn-secondary btn-block" data-logout type="button">
+        <i data-lucide="log-out"></i> Log out
+      </button>
+    </div>
+  </aside>
+
+  <section class="portal-main">
+    <header class="portal-topbar">
+      <strong>Tailor Verification</strong>
+      <div class="portal-user">
+        <div class="portal-avatar">
+          <i data-lucide="store"></i>
+        </div>
+        <strong data-profile-name>Loading...</strong>
+      </div>
+    </header>
+
+    <div class="portal-content">
+      <div class="verification-wrap">
+
+        <div class="stepper">
+          <div class="step active" data-step-indicator="0">
+            <strong>Step 1</strong>
+            <div class="step-number">1</div>
+            Personal
+          </div>
+
+          <div class="step" data-step-indicator="1">
+            <strong>Step 2</strong>
+            <div class="step-number">2</div>
+            Business
+          </div>
+
+          <div class="step" data-step-indicator="2">
+            <strong>Step 3</strong>
+            <div class="step-number">3</div>
+            Professional
+          </div>
+
+          <div class="step" data-step-indicator="3">
+            <strong>Step 4</strong>
+            <div class="step-number">4</div>
+            Address
+          </div>
+        </div>
+
+        <form id="verificationForm">
+
+          <!-- STEP 1 -->
+          <section class="step-panel active" data-panel="0">
+            <h2>Personal Verification</h2>
+            <p class="step-description">
+              Provide your personal identity details.
+            </p>
+
+            <div class="verification-grid">
+              <div class="field">
+                <label>Full Legal Name *</label>
+                <input name="fullName" required>
+              </div>
+
+              <div class="field">
+                <label>Mobile Number *</label>
+                <input name="phone" type="tel"
+                  pattern="[6-9][0-9]{9}" maxlength="10" required>
+              </div>
+
+              <div class="field full">
+                <label>Email Address *</label>
+                <input name="email" type="email" required>
+              </div>
+
+              <div class="field full identity-verification">
+                <h3>Identity Verification</h3>
+                <p>
+                  Enter only the last four Aadhaar digits. Do not enter your
+                  full Aadhaar number or upload an Aadhaar document.
+                </p>
+                <label for="aadhaarLastFour">Last four Aadhaar digits *</label>
+                <input id="aadhaarLastFour" name="aadhaarLastFour"
+                  type="text" inputmode="numeric" pattern="[0-9]{4}"
+                  minlength="4" maxlength="4" autocomplete="off"
+                  placeholder="1234" aria-describedby="aadhaar-help" required>
+                <small id="aadhaar-help">
+                  Only these four digits will be saved for identity verification.
+                </small>
+                <label class="identity-consent">
+                  <input type="checkbox" name="identityConsent" required>
+                  <span>
+                    I consent to StitchHub storing these last four digits for
+                    identity verification. I understand that my full Aadhaar
+                    number and Aadhaar document images must not be submitted
+                    or stored.
+                  </span>
+                </label>
+              </div>
+
+              <div class="field full">
+                <label>Profile Photo</label>
+                <div class="upload-box">
+                  <i data-lucide="user-round"></i>
+                  <strong>Upload your profile photo</strong>
+                  <label class="file-button">
+                    Choose File
+                    <input type="file" name="profilePhoto"
+                      accept="image/jpeg,image/png,image/webp">
+                  </label>
+                  <span class="file-info"></span>
+                  <img class="preview" hidden alt="Profile preview">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- STEP 2 -->
+          <section class="step-panel" data-panel="1">
+            <h2>Business Verification</h2>
+            <p class="step-description">
+              Tell us about your tailoring business.
+            </p>
+
+            <div class="verification-grid">
+              <div class="field full">
+                <label>Shop / Business Name *</label>
+                <input name="shopName" required>
+              </div>
+
+              <div class="field">
+                <label>Shop Front Photo *</label>
+                <div class="upload-box">
+                  <i data-lucide="store"></i>
+                  <strong>Shop front</strong>
+                  <label class="file-button">
+                    Choose File
+                    <input type="file" name="shopFront"
+                      accept="image/jpeg,image/png,image/webp" required>
+                  </label>
+                  <span class="file-info"></span>
+                  <img class="preview" hidden alt="Shop front preview">
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Shop Interior Photo *</label>
+                <div class="upload-box">
+                  <i data-lucide="image"></i>
+                  <strong>Shop interior</strong>
+                  <label class="file-button">
+                    Choose File
+                    <input type="file" name="shopInterior"
+                      accept="image/jpeg,image/png,image/webp" required>
+                  </label>
+                  <span class="file-info"></span>
+                  <img class="preview" hidden alt="Shop interior preview">
+                </div>
+              </div>
+
+              <div class="field">
+                <label>GST Certificate (Optional)</label>
+                <div class="upload-box">
+                  <i data-lucide="file-text"></i>
+                  <label class="file-button">
+                    Choose File
+                    <input type="file" name="gstCertificate"
+                      accept="image/jpeg,image/png,application/pdf">
+                  </label>
+                  <span class="file-info"></span>
+                  <img class="preview" hidden alt="GST certificate preview">
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Udyam Certificate (Optional)</label>
+                <div class="upload-box">
+                  <i data-lucide="file-check"></i>
+                  <label class="file-button">
+                    Choose File
+                    <input type="file" name="udyamCertificate"
+                      accept="image/jpeg,image/png,application/pdf">
+                  </label>
+                  <span class="file-info"></span>
+                  <img class="preview" hidden alt="Udyam certificate preview">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- STEP 3 -->
+          <section class="step-panel" data-panel="2">
+            <h2>Professional Verification</h2>
+            <p class="step-description">
+              Show your tailoring experience and previous work.
+            </p>
+
+            <div class="verification-grid">
+              <div class="field">
+                <label>Years of Experience *</label>
+                <input type="number" name="experience"
+                  min="0" max="60" required>
+              </div>
+
+              <div class="field full">
+                <label>Specialisations *</label>
+                <div id="verification-specialization-options"
+                  class="specialization-selector"
+                  aria-describedby="verification-specialization-hint"></div>
+                <input type="hidden" name="specializations">
+                <small id="verification-specialization-hint">
+                  Select one or more approved specialisations.
+                </small>
+              </div>
+
+              <div class="field full">
+                <label>Previous Stitching Work Photos (3–5) *</label>
+                <div class="upload-box">
+                  <i data-lucide="images"></i>
+                  <strong>Upload your previous work</strong>
+                  <label class="file-button">
+                    Choose Files
+                    <input type="file" name="portfolioPhotos"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple required>
+                  </label>
+                  <span class="file-info">Select 3 to 5 images</span>
+                  <div class="preview-list"></div>
+                </div>
+              </div>
+
+              <div class="field full">
+                <label>Experience Certificate (Optional)</label>
+                <div class="upload-box">
+                  <i data-lucide="file-check"></i>
+                  <label class="file-button">
+                    Choose File
+                    <input type="file" name="experienceCertificate"
+                      accept="image/jpeg,image/png,application/pdf">
+                  </label>
+                  <span class="file-info"></span>
+                  <img class="preview" hidden alt="Experience certificate preview">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- STEP 4 -->
+          <section class="step-panel" data-panel="3">
+            <h2>Address Verification</h2>
+            <p class="step-description">
+              Provide your complete business address.
+            </p>
+
+            <div class="verification-grid">
+              <div class="field full">
+                <label>Full Business Address *</label>
+                <textarea name="businessAddress" required></textarea>
+              </div>
+
+              <div class="field">
+                <label>City *</label>
+                <input name="city" required>
+              </div>
+
+              <div class="field">
+                <label>District *</label>
+                <input name="district" required>
+              </div>
+
+              <div class="field">
+                <label>State *</label>
+                <input name="state" required>
+              </div>
+
+              <div class="field">
+                <label>PIN Code *</label>
+                <input name="pincode" pattern="[0-9]{6}"
+                  maxlength="6" required>
+              </div>
+
+              <div class="field full">
+                <label>Address Proof (Optional)</label>
+                <small>Do not upload an Aadhaar document as address proof.</small>
+                <div class="upload-box">
+                  <i data-lucide="file-check"></i>
+                  <strong>Upload address proof</strong>
+                  <label class="file-button">
+                    Choose File
+                    <input type="file" name="addressProof"
+                      accept="image/jpeg,image/png,application/pdf">
+                  </label>
+                  <span class="file-info"></span>
+                  <img class="preview" hidden alt="Address proof preview">
+                </div>
+              </div>
+            </div>
+
+            <label class="terms">
+              <input type="checkbox" name="declaration" required>
+              I confirm that the information and documents submitted
+              are genuine and belong to me or my business.
+            </label>
+          </section>
+
+          <div class="step-actions">
+            <button type="button" class="prev-btn" id="prevBtn" hidden>
+              Previous
+            </button>
+            <button type="button" class="next-btn" id="nextBtn">
+              Continue
+            </button>
+            <button type="submit" class="submit-btn" id="submitBtn" hidden>
+              Submit for Verification
+            </button>
+          </div>
+
+          <p class="form-message" id="formMessage" role="status"></p>
+        </form>
+
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="/js/verification.js"></script>
+<script type="module">
+  import { initPortal } from "/js/portal.js";
+  initPortal("tailor");
+</script>
+</body>
+</html>

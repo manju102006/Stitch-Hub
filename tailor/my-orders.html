@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>My Orders — StitchHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/portal-pages.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body data-portal-title="My Orders">
+  <main class="portal-layout">
+    <aside class="portal-sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <nav class="portal-nav"></nav>
+      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
+    </aside>
+    <section class="portal-main">
+      <header class="portal-topbar"></header>
+      <div class="portal-content">
+        <div class="section-heading">
+          <div><span class="eyebrow">Accepted work</span><h1>My Orders</h1><p>Manage accepted orders, quotations and stitching progress.</p></div>
+          <a class="btn btn-secondary" href="/tailor/quotations.html"><i data-lucide="file-text"></i>Manage quotations</a>
+        </div>
+        <div class="tailor-page-toolbar">
+          <select id="tailorBookingFilter" aria-label="Filter orders">
+            <option value="">All orders</option>
+            <option>Accepted</option><option>Quotation Sent</option><option>Awaiting Payment</option>
+            <option>In Progress</option><option>Ready for Delivery</option><option>Completed</option><option>Delivered</option>
+          </select>
+        </div>
+        <div id="tailor-bookings" class="booking-grid"><div class="skeleton" style="height:180px"></div></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="tailorQuotationDialog" class="admin-details-dialog tailor-quotation-dialog">
+    <div class="admin-details-header"><div><span class="eyebrow">Booking proposal</span><h2>Create quotation</h2></div><button class="btn btn-secondary" type="button" data-close-quotation>Close</button></div>
+    <form id="tailorQuotationForm" class="quotation-form">
+      <div class="quotation-form-grid">
+        <label class="field"><span>Stitching charges (INR)</span><input name="stitchingCharges" type="number" min="0" step="0.01" required></label>
+        <label class="field"><span>Design charges (INR)</span><input name="designCharges" type="number" min="0" step="0.01" required></label>
+        <label class="field"><span>Fabric charges (INR)</span><input name="fabricCharges" type="number" min="0" step="0.01" required></label>
+        <label class="field"><span>Delivery charges (INR)</span><input name="deliveryCharges" type="number" min="0" step="0.01" required></label>
+        <label class="field"><span>Advance payment (%)</span><input name="advancePercentage" type="number" min="0" max="100" step="0.01" value="30" required></label>
+        <label class="field"><span>Estimated completion (days)</span><input name="estimatedCompletionDays" type="number" min="1" max="3650" step="1" required></label>
+        <label class="field"><span>Total amount (INR)</span><input name="totalAmount" type="text" readonly></label>
+        <label class="field"><span>Advance amount (INR)</span><input name="advanceAmount" type="text" readonly></label>
+        <label class="field"><span>Remaining amount (INR)</span><input name="remainingAmount" type="text" readonly></label>
+        <label class="field full"><span>Pricing notes</span><textarea name="notes" maxlength="2000"></textarea></label>
+      </div>
+      <div class="quotation-form-actions"><button class="btn btn-primary" type="submit">Send Quotation</button><p>Customers can accept or request changes.</p></div>
+    </form>
+  </dialog>
+  <script type="module">
+    import { initPortal } from "/js/portal.js";
+    import { initTailorBookings } from "/js/booking-portals.js";
+    initPortal("tailor");
+    initTailorBookings({ mode: "orders" });
+  </script>
+</body>
+</html>

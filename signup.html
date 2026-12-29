@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create account — StitchHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/css/reset.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/auth.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body class="auth-page" data-auth-redirect="true">
+  <main class="auth-layout">
+    <aside class="auth-art" style="background-image:url('https://images.unsplash.com/photo-1551232864-3f0890e580d9?auto=format&fit=crop&w=1200&q=85')"><div class="auth-art-copy"><span class="eyebrow" style="color:#f1cbd7">Join StitchHub</span><h1>Where craft meets opportunity.</h1></div></aside>
+    <section class="auth-panel">
+      <div class="auth-card" style="max-height:calc(100vh - 72px);overflow:auto">
+        <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub <small>YOUR STYLE. OUR STITCH.</small></span></a>
+        <h2>Create your account</h2><p>Choose how you want to use StitchHub.</p>
+        <form id="signup-form" novalidate>
+          <div class="role-picker">
+            <div class="role-option"><input id="role-customer" type="radio" name="role" value="customer" checked><label for="role-customer"><i data-lucide="user-round"></i> Customer</label></div>
+            <div class="role-option"><input id="role-tailor" type="radio" name="role" value="tailor"><label for="role-tailor"><i data-lucide="store"></i> Tailor / Boutique</label></div>
+          </div>
+          <div class="form-grid">
+            <div class="field full"><label for="signup-name">Full name</label><input id="signup-name" name="fullName" autocomplete="name" required></div>
+            <div class="field"><label for="signup-email">Email address</label><input id="signup-email" name="email" type="email" autocomplete="email" required></div>
+            <div class="field"><label for="signup-phone">Indian phone number</label><input id="signup-phone" name="phone" type="tel" inputmode="tel" placeholder="+91 98765 43210" autocomplete="tel" required></div>
+            <div class="field"><label for="signup-city">City</label><input id="signup-city" name="city" autocomplete="address-level2"></div>
+            <div class="field"><label for="signup-state">State</label><input id="signup-state" name="state" value="Tamil Nadu" autocomplete="address-level1"></div>
+            <div class="field"><label for="signup-pincode">PIN code</label><input id="signup-pincode" name="pincode" inputmode="numeric" autocomplete="postal-code"></div>
+            <div class="field"><label for="signup-address">Address</label><input id="signup-address" name="address" autocomplete="street-address"></div>
+            <div class="field full"><label for="signup-password">Password</label><div class="password-wrap"><input id="signup-password" name="password" type="password" minlength="8" autocomplete="new-password" required><button class="password-toggle" type="button" data-target="signup-password" aria-label="Show password"><i data-lucide="eye"></i></button></div></div>
+          </div>
+          <div class="form-grid" data-tailor-fields hidden style="margin-top:16px">
+            <div class="field full"><strong>Business details</strong></div>
+            <div class="field full"><label for="signup-shop">Business / shop name</label><input id="signup-shop" name="shopName" data-tailor-required></div>
+            <div class="field"><label for="signup-experience">Years of experience</label><input id="signup-experience" name="experience" type="number" min="0"></div>
+            
+            <div class="field full"><label for="signup-description">Business description</label><textarea id="signup-description" name="description"></textarea></div>
+            <div class="field full"><label for="signup-business-address">Business address</label><input id="signup-business-address" name="businessAddress"></div>
+            <div class="field"><label for="signup-business-city">Business city</label><input id="signup-business-city" name="businessCity"></div>
+            <div class="field"><label for="signup-business-state">Business state</label><input id="signup-business-state" name="businessState"></div>
+            <div class="field"><label for="signup-business-pincode">Business PIN code</label><input id="signup-business-pincode" name="businessPincode"></div>
+          </div>
+          <label style="font-size:.82rem"><input type="checkbox" required> I agree to the <a href="/terms-and-conditions.html" style="color:var(--plum);font-weight:800">Terms</a> and <a href="/privacy-policy.html" style="color:var(--plum);font-weight:800">Privacy Policy</a>.</label>
+          <button class="btn btn-primary btn-block" type="submit">Create account <i data-lucide="arrow-right"></i></button>
+          
+        </form>
+        <div class="auth-divider"><span>or continue with</span></div>
+        <button class="btn btn-google btn-block" id="google-signup-button" type="button">
+          <span class="google-mark" aria-hidden="true">G</span>
+          Continue with Google
+        </button>
+        <p class="auth-switch" style="margin-top:20px">Already have an account? <a href="/login.html">Log in</a></p>
+      </div>
+      
+    </section>
+  </main>
+  <script type="module">
+    import { setupSignupForm, setupPasswordToggles } from "/js/auth.js";
+    const params = new URLSearchParams(location.search);
+    if (params.get("role") === "tailor") document.querySelector("#role-tailor").checked = true;
+    setupSignupForm(); setupPasswordToggles();
+  </script>
+</body>
+</html>

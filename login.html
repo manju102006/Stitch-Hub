@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in — StitchHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/css/reset.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/auth.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body class="auth-page" data-auth-redirect="true">
+  <main class="auth-layout">
+    <aside class="auth-art"><div class="auth-art-copy"><span class="eyebrow" style="color:#f1cbd7">Welcome back</span><h1>Your style is in motion.</h1></div></aside>
+    <section class="auth-panel">
+      <div class="auth-card">
+        <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub <small>YOUR STYLE. OUR STITCH.</small></span></a>
+        <h2>Log in to your account</h2><p>Continue managing bookings, orders and tailoring services.</p>
+        <form id="login-form" novalidate>
+          <div class="field"><label for="login-email">Email address</label><input id="login-email" name="email" type="email" autocomplete="email" required></div>
+          <div class="field"><label for="login-password">Password</label><div class="password-wrap"><input id="login-password" name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-target="login-password" aria-label="Show password"><i data-lucide="eye"></i></button></div></div>
+          <div class="auth-options"><span>Secure Firebase login</span><a href="/forgot-password.html">Forgot password?</a></div>
+          <button class="btn btn-primary btn-block" type="submit">Log in <i data-lucide="arrow-right"></i></button>
+        </form>
+        <div class="auth-divider"><span>or continue with</span></div>
+        <button class="btn btn-google btn-block" id="google-login-button" type="button">
+          <span class="google-mark" aria-hidden="true">G</span>
+          Continue with Google
+        </button>
+        <section id="profile-completion" class="card" style="padding:20px;margin-top:18px" hidden>
+          <h3>Complete your StitchHub profile</h3>
+          <p data-completion-message style="color:var(--muted)"></p>
+          <form id="profile-completion-form" novalidate>
+            <div class="form-grid">
+              <div class="field full"><label for="complete-role">Account type</label><select id="complete-role" name="role"><option value="customer">Customer</option><option value="tailor">Tailor / Boutique</option></select></div>
+              <div class="field full"><label for="complete-name">Full name</label><input id="complete-name" name="fullName" autocomplete="name" required></div>
+              <div class="field full"><label for="complete-phone">Indian phone number</label><input id="complete-phone" name="phone" type="tel" inputmode="tel" placeholder="9876543210" required></div>
+              <div class="field"><label for="complete-city">City</label><input id="complete-city" name="city"></div>
+              <div class="field"><label for="complete-state">State</label><input id="complete-state" name="state" value="Tamil Nadu"></div>
+              <div class="field"><label for="complete-pincode">PIN code</label><input id="complete-pincode" name="pincode" inputmode="numeric"></div>
+              <div class="field"><label for="complete-address">Address</label><input id="complete-address" name="address"></div>
+              <div class="field full" data-tailor-fields hidden>
+                <div class="form-grid">
+                  <div class="field full"><label for="complete-shop">Business / shop name</label><input id="complete-shop" name="shopName" data-tailor-required></div>
+                  <div class="field"><label for="complete-experience">Years of experience</label><input id="complete-experience" name="experience" type="number" min="0"></div>
+                  <div class="field"><label for="complete-specializations">Specializations</label><input id="complete-specializations" name="specializations" placeholder="Blouse stitching, alterations"></div>
+                  <div class="field full"><label for="complete-description">Business description</label><textarea id="complete-description" name="description"></textarea></div>
+                  <div class="field full"><label for="complete-business-address">Business address</label><input id="complete-business-address" name="businessAddress"></div>
+                  <div class="field"><label for="complete-business-city">Business city</label><input id="complete-business-city" name="businessCity"></div>
+                  <div class="field"><label for="complete-business-state">Business state</label><input id="complete-business-state" name="businessState"></div>
+                  <div class="field"><label for="complete-business-pincode">Business PIN code</label><input id="complete-business-pincode" name="businessPincode"></div>
+                </div>
+              </div>
+              <div class="field full"><button class="btn btn-primary btn-block" type="submit">Save profile and continue</button></div>
+            </div>
+          </form>
+        </section>
+        <p class="auth-switch" style="margin-top:24px">New to StitchHub? <a href="/signup.html">Create an account</a></p>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { setupLoginForm, setupPasswordToggles } from "/js/auth.js";
+    setupLoginForm(); setupPasswordToggles();
+  </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Customer Dashboard — StitchHub</title>
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body data-portal-title="Dashboard">
+  <main class="portal-layout">
+    <aside class="portal-sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <nav class="portal-nav"></nav>
+      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
+    </aside>
+    <section class="portal-main">
+      <header class="portal-topbar"></header>
+      <div class="portal-content">
+        <div class="section-heading">
+          <div><span class="eyebrow">Customer workspace</span><h1>Dashboard</h1><p>Overview of your tailoring activity and next actions.</p></div>
+        </div>
+        <div class="portal-grid">
+          <article class="stat-card"><span>Total bookings</span><strong id="stat-bookings">—</strong></article>
+          <article class="stat-card"><span>Active orders</span><strong id="stat-active">—</strong></article>
+          <article class="stat-card"><span>Completed</span><strong id="stat-completed">—</strong></article>
+          <article class="stat-card"><span>Pending payments</span><strong id="stat-payments">—</strong></article>
+        </div>
+        <section class="customer-quick-actions" aria-label="Quick actions">
+          <a class="customer-quick-action" href="/customer/find-tailors.html"><i data-lucide="search"></i><span><strong>Find a tailor</strong><small>Browse verified professionals</small></span></a>
+          <a class="customer-quick-action" href="/customer/measurements.html"><i data-lucide="ruler"></i><span><strong>My measurements</strong><small>Manage body profiles</small></span></a>
+          <a class="customer-quick-action" href="/customer/designs.html"><i data-lucide="palette"></i><span><strong>My designs</strong><small>Review saved inspiration</small></span></a>
+          <a class="customer-quick-action" href="/customer/payments.html"><i data-lucide="receipt"></i><span><strong>Payments</strong><small>Advance and balance status</small></span></a>
+        </section>
+        <section class="portal-panel booking-section">
+          <div class="booking-section-header">
+            <div><span class="eyebrow">Latest activity</span><h2>Recent bookings</h2></div>
+            <a class="btn btn-secondary" href="/customer/bookings.html">View all bookings</a>
+          </div>
+          <div id="customer-bookings" class="booking-grid"><div class="skeleton" style="height:170px"></div></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { initPortal } from "/js/portal.js";
+    import { initCustomerBookings } from "/js/booking-portals.js";
+    import { initMessageUnreadBadge } from "/js/messages.js";
+    initPortal("customer");
+    initCustomerBookings({ limit: 5 });
+    initMessageUnreadBadge();
+  </script>
+</body>
+</html>

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#e9eee5">
+  <title>StitchHub | Smart Body Measurements</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./smart-measurements/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/customer/dashboard.html"><span class="brand-mark">S</span><span>stitch<span class="brand-light">hub</span><small>SMART MEASUREMENTS</small></span></a>
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav-item active" data-view="dashboard"><span>⌂</span> Overview</button>
+      <button class="nav-item" data-view="scan"><span>◎</span> New body scan</button>
+      <button class="nav-item" data-view="profiles"><span>▤</span> Measurement profiles</button>
+      <button class="nav-item" data-view="history"><span>◷</span> Scan history</button>
+      <div class="sidebar-bottom">
+        <div class="privacy-card"><span class="privacy-icon">⌑</span><b>Your measurements, your control</b><p>Camera frames are processed locally in your browser and are never uploaded by default.</p></div>
+        <div class="profile-mini"><div class="avatar" id="accountAvatar">M</div><div><b id="accountName">My workspace</b><small id="accountStatus">Local browser storage</small></div><span class="more">•••</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Toggle menu">☰</button>
+        <div><span class="eyebrow">PERSONAL FITTING STUDIO</span><h1 id="pageTitle">Good day! <span>Let's get your fit right.</span></h1></div>
+        <div class="top-actions"><span class="secure-pill" id="syncPill"><i></i> Private session</span><button class="help-btn" id="helpBtn">? <span>Help</span></button></div>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section class="view active" id="dashboard">
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="tag">THE SMARTER WAY TO GET MEASURED</span>
+            <h2>A better fit<br><em>starts with you.</em></h2>
+            <p>Create a personal measurement profile with guided front &amp; side camera scanning, height-calibrated estimates, 3D avatar preview, and verified manual editing.</p>
+            <div class="hero-actions">
+              <button class="primary-btn" data-go="scan">Start a measurement <span>→</span></button>
+              <button class="secondary-btn" id="heroManualBtn">Enter manually</button>
+            </div>
+            <div class="hero-note"><span>✦</span> Works on supported Android, iPhone, and desktop browsers · Local privacy</div>
+          </div>
+          <div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="figure"><div class="figure-head"></div><div class="figure-body"></div><div class="figure-arm left"></div><div class="figure-arm right"></div><div class="figure-leg left"></div><div class="figure-leg right"></div><div class="measure-line ml1"></div><div class="measure-line ml2"></div><div class="measure-line ml3"></div></div><div class="art-label label-top">BODY PROFILE <b>01</b></div><div class="art-label label-bottom">PERSONAL FIT · PRIVATE BY DESIGN</div></div>
+        </div>
+        <div class="section-heading"><div><span class="eyebrow">YOUR WORKSPACE</span><h2>Measurement overview</h2></div><button class="text-btn" data-go="history">View history →</button></div>
+        <div class="stat-grid">
+          <article class="stat-card"><span class="stat-icon sage">▤</span><span class="stat-label">Saved profiles</span><strong id="profileCount">0</strong><small>Garment-specific profiles</small></article>
+          <article class="stat-card"><span class="stat-icon peach">◎</span><span class="stat-label">Scan sessions</span><strong id="scanCount">0</strong><small>Sessions on this device</small></article>
+          <article class="stat-card"><span class="stat-icon lilac">✓</span><span class="stat-label">Confirmed readings</span><strong id="verifiedCount">0</strong><small>Reviewed &amp; saved values</small></article>
+        </div>
+        <div class="bottom-grid">
+          <article class="panel quick-panel"><div class="panel-head"><div><span class="eyebrow">GET STARTED</span><h3>Choose your garment</h3></div><span class="soft-icon">✦</span></div><div class="garment-grid">
+            <button class="garment" data-garment="Blouse"><span>✿</span><b>Blouse</b><small>Ladies</small></button><button class="garment" data-garment="Chudi"><span>♧</span><b>Chudi / Kurti</b><small>Ladies</small></button><button class="garment" data-garment="Shirt"><span>◇</span><b>Shirt</b><small>Gents</small></button><button class="garment" data-garment="Pants"><span>▥</span><b>Pants</b><small>All</small></button>
+          </div></article>
+          <article class="panel tips-panel"><span class="eyebrow">BEFORE YOU SCAN</span><h3>A few small things make a big difference.</h3><ul><li><span>01</span> Wear close-fitting clothing.</li><li><span>02</span> Stand naturally with arms slightly away.</li><li><span>03</span> Use bright, even lighting and a plain wall.</li><li><span>04</span> Verify key circumferences with a flexible tape.</li></ul></article>
+        </div>
+        <div class="notice"><span>ⓘ</span><div><b>Measurement accuracy &amp; privacy disclaimer.</b> Guided camera scans use local pose landmarks and your height to generate <b>estimates</b> only. 2D pose landmarks alone cannot provide exact body circumferences (bust/chest, waist, hip). Always review and confirm values — and use tape measurements for precision tailoring.</div></div>
+      </section>
+
+      <!-- 4-STEP SCAN & MEASUREMENT WIZARD -->
+      <section class="view" id="scan">
+        <div class="section-heading scan-heading"><div><span class="eyebrow">GUIDED CAPTURE</span><h2 id="wizardHeading">Create a measurement profile</h2><p>Follow each step. You can switch to manual measurements at any time.</p></div><span class="step-chip" id="stepChip">STEP 01 / 04</span></div>
+        <div class="stepper">
+          <div class="step active" data-step="1"><i>1</i><span>Setup</span></div><div class="step-line"></div>
+          <div class="step" data-step="2"><i>2</i><span>Capture</span></div><div class="step-line"></div>
+          <div class="step" data-step="3"><i>3</i><span>Measurements</span></div><div class="step-line"></div>
+          <div class="step" data-step="4"><i>4</i><span>Review</span></div>
+        </div>
+
+        <div class="scan-layout">
+          <div class="panel scan-main">
+            <!-- STEP 1: SETUP -->
+            <div class="wizard-page active" id="wizard1">
+              <span class="eyebrow">01 · PERSONALISE</span>
+              <h3 id="setupTitle">Let's set up your profile.</h3>
+              <p class="muted">Enter your height in centimetres to calibrate camera estimates, or jump straight to manual tape entry.</p>
+              <div class="form-grid">
+                <label>Profile name<input id="profileName" value="My measurements" maxlength="40" placeholder="e.g. Festive Blouse"></label>
+                <label>Avatar body type<select id="avatarGender"><option value="female">Female</option><option value="male">Male</option></select></label>
+                <label>Garment type<select id="garmentType"><option>Blouse</option><option>Chudi</option><option>Shirt</option><option>Pants</option><option>General</option></select></label>
+                <label>Height (cm) <span class="label-hint">for calibration</span><input id="heightCm" type="number" min="100" max="230" step="0.5" placeholder="e.g. 165"></label>
+                <label>Preferred measurement unit<select id="unit"><option value="in">Inches (in)</option><option value="cm">Centimetres (cm)</option></select></label>
+                <label>Measurement date<input id="measurementDate" type="date"></label>
+              </div>
+              <div class="capture-choice">
+                <label class="choice selected"><input type="radio" name="captureMode" value="tripod" checked><span class="choice-icon">◉</span><b>Tripod self-scan</b><small>Place device steady while you stand &amp; turn sideways.</small></label>
+                <label class="choice"><input type="radio" name="captureMode" value="helper"><span class="choice-icon">↻</span><b>Helper-assisted scan</b><small>A helper holds the camera at waist height.</small></label>
+              </div>
+              <div class="consent-group">
+                <div class="consent"><input type="checkbox" id="consent"><label for="consent">I consent to turning on my camera for this session. I understand frames are processed <b>locally in my browser</b> and are <b>not uploaded</b> by default.</label></div>
+                <div class="consent secondary-consent"><input type="checkbox" id="photoSaveConsent"><label for="photoSaveConsent">Optional: Allow keeping captured pose snapshots in memory for my own review during this session (still never uploaded automatically).</label></div>
+              </div>
+              <div class="wizard-actions">
+                <button class="secondary-btn" id="skipToManual">Skip camera · Enter manually</button>
+                <button class="primary-btn" id="toCapture">Continue to camera →</button>
+              </div>
+            </div>
+
+            <!-- STEP 2: CAPTURE -->
+            <div class="wizard-page" id="wizard2">
+              <span class="eyebrow">02 · GUIDED FRONT &amp; SIDE SCAN</span>
+              <h3 id="captureTitle">Capture front &amp; side poses.</h3>
+              <p class="muted" id="captureDescription">Align your full body inside the guide. Auto-capture triggers when posture, lighting, and distance look good.</p>
+
+              <!-- Alert banner for camera error / permission denied / loading -->
+              <div class="state-banner" id="cameraErrorBanner" hidden>
+                <span id="cameraErrorIcon">!</span>
+                <div>
+                  <b id="cameraErrorTitle">Camera permission needed</b>
+                  <p id="cameraErrorMsg"></p>
+                  <div class="banner-actions">
+                    <button type="button" class="secondary-btn" id="retryCameraBtn">Try again</button>
+                    <button type="button" class="secondary-btn" id="errorToManualBtn">Enter manually instead</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pose target selector -->
+              <div class="pose-tabs" role="tablist" aria-label="Target pose">
+                <button type="button" class="pose-tab active" data-pose-target="front" id="tabFront">
+                  <span class="dot-status" id="frontDot"></span>
+                  <b>1. Front pose</b>
+                  <small id="frontTabState">Pending</small>
+                </button>
+                <button type="button" class="pose-tab" data-pose-target="side" id="tabSide">
+                  <span class="dot-status" id="sideDot"></span>
+                  <b>2. Side pose</b>
+                  <small id="sideTabState">Pending</small>
+                </button>
+              </div>
+
+              <!-- Camera preview + guide overlay -->
+              <div class="camera-wrap" id="cameraWrap">
+                <video id="camera" autoplay playsinline muted></video>
+                <canvas id="poseCanvas"></canvas>
+                <canvas id="captureCanvas" hidden></canvas>
+
+                <!-- Body position silhouette guide (changes between Front and Side) -->
+                <svg class="body-guide-svg" id="bodyGuideSvg" viewBox="0 0 180 320" aria-hidden="true">
+                  <!-- Front silhouette outline -->
+                  <g id="guideFront" opacity="0.68">
+                    <ellipse cx="90" cy="36" rx="18" ry="22" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>
+                    <path d="M56 76 C62 66 74 62 90 62 C106 62 118 66 124 76 L142 152 L130 156 L116 96 L112 162 L122 292 L100 292 L92 185 L88 185 L80 292 L58 292 L68 162 L64 96 L50 156 L38 152 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round"/>
+                    <line x1="28" y1="20" x2="152" y2="20" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" opacity="0.6"/>
+                    <line x1="28" y1="296" x2="152" y2="296" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" opacity="0.6"/>
+                  </g>
+                  <!-- Side silhouette outline -->
+                  <g id="guideSide" opacity="0.68" style="display:none">
+                    <ellipse cx="92" cy="36" rx="15" ry="22" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>
+                    <path d="M78 66 C88 60 100 62 108 72 L112 112 L106 164 L106 292 L78 292 L76 168 L72 118 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round"/>
+                    <line x1="28" y1="20" x2="152" y2="20" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" opacity="0.6"/>
+                    <line x1="28" y1="296" x2="152" y2="296" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" opacity="0.6"/>
+                  </g>
+                </svg>
+
+                <div id="autoCountdown" class="auto-countdown" hidden>
+                  <span id="countdownNumber">3</span>
+                  <small id="countdownLabel">Hold your position…</small>
+                </div>
+
+                <div class="camera-placeholder" id="cameraPlaceholder">
+                  <div class="camera-symbol">◎</div>
+                  <b>Your camera preview will appear here</b>
+                  <small>Click "Start camera" below. Permission is requested only when you start.</small>
+                </div>
+
+                <div class="camera-overlay">
+                  <span id="cameraStatus">CAMERA OFF</span>
+                  <span id="frameCount">0 / 2 POSES</span>
+                </div>
+              </div>
+
+              <!-- AI Scanning Assistant live status bar -->
+              <div class="pose-status" id="poseStatus" aria-live="polite">
+                <span class="pose-indicator" id="poseIndicator"></span>
+                <div class="pose-status-copy">
+                  <b id="poseStatusTitle">AI Scanning Assistant</b>
+                  <small id="poseStatusText">Start the camera to receive live posture, lighting, and distance guidance.</small>
+                </div>
+                <span class="quality-badge" id="poseQualityScore" hidden>0%</span>
+              </div>
+
+              <!-- Live quality check pills -->
+              <div class="check-pills" id="liveCheckPills">
+                <span class="check-pill" data-check="full_body">Full body</span>
+                <span class="check-pill" data-check="lighting">Lighting</span>
+                <span class="check-pill" data-check="distance">Distance</span>
+                <span class="check-pill" data-check="orientation">Pose angle</span>
+                <span class="check-pill" data-check="posture">Straight posture</span>
+                <span class="check-pill" data-check="arms">Arms away</span>
+              </div>
+
+              <div class="capture-toolbar">
+                <button type="button" class="primary-btn" id="startCamera">Start camera</button>
+                <button type="button" class="secondary-btn" id="switchCamera" disabled>🔄 Switch camera</button>
+                <button type="button" class="secondary-btn" id="captureFrame" disabled>Capture pose</button>
+                <button type="button" class="secondary-btn" id="stopCamera" disabled>Stop camera</button>
+                <label class="toggle-chip"><input type="checkbox" id="autoCaptureToggle" checked> Auto-capture</label>
+              </div>
+
+              <div class="capture-progress">
+                <div><span id="captureProgressText">Capture Front and Side poses to generate estimates</span><b id="capturePercent">0%</b></div>
+                <div class="progress-track"><i id="captureProgress"></i></div>
+              </div>
+
+              <!-- Captured pose review cards with Retake -->
+              <div class="captured-cards" id="capturedCards">
+                <div class="captured-slot" id="slotFront">
+                  <div class="slot-thumb" id="thumbFront"><span>Front</span></div>
+                  <div class="slot-info">
+                    <b>Front pose</b>
+                    <small id="metaFront">Not captured yet</small>
+                    <button type="button" class="text-btn tiny-btn" data-retake="front" id="retakeFront" hidden>Retake front</button>
+                  </div>
+                </div>
+                <div class="captured-slot" id="slotSide">
+                  <div class="slot-thumb" id="thumbSide"><span>Side</span></div>
+                  <div class="slot-info">
+                    <b>Side pose</b>
+                    <small id="metaSide">Not captured yet</small>
+                    <button type="button" class="text-btn tiny-btn" data-retake="side" id="retakeSide" hidden>Retake side</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="wizard-actions">
+                <button class="text-btn" data-back="1">← Back</button>
+                <button class="primary-btn" id="toMeasurements">Generate estimates &amp; continue →</button>
+              </div>
+            </div>
+
+            <!-- STEP 3: MEASUREMENTS -->
+            <div class="wizard-page" id="wizard3">
+              <span class="eyebrow">03 · REVIEW &amp; EDIT MEASUREMENTS</span>
+              <h3>Verify your measurements.</h3>
+              <p class="muted">Camera-generated values are clearly labelled as <b>estimates</b>. Edit any value with a flexible measuring tape reading before confirming.</p>
+
+              <div class="estimate-banner" id="estimateBanner" hidden></div>
+
+              <div class="measurement-toolbar">
+                <div class="source-pill" id="measurementSourcePill">Manual entry</div>
+                <div class="unit-switch" role="group" aria-label="Unit switch">
+                  <button type="button" class="active" data-unit="in">IN</button>
+                  <button type="button" data-unit="cm">CM</button>
+                </div>
+              </div>
+
+              <div class="height-row">
+                <label>Height (centimetres)<input id="reviewHeight" type="number" min="100" max="230" step="0.5" placeholder="Enter height in cm"></label>
+                <button type="button" class="secondary-btn" id="recalcEstimatesBtn" hidden>Recalculate estimates</button>
+                <small>Height is always stored in cm.</small>
+              </div>
+
+              <div id="measurementFields" class="measurement-fields"></div>
+
+              <div class="size-suggestion-box" id="sizeSuggestionBox" hidden></div>
+
+              <div class="notice compact"><span>ⓘ</span><div><b>Important:</b> MediaPipe pose landmarks cannot measure exact body circumferences on their own. Always verify bust/chest, waist, hip, armhole, and neck measurements with a measuring tape.</div></div>
+              <div class="wizard-actions"><button class="text-btn" data-back="2">← Back to capture</button><button class="primary-btn" id="toReview">Review profile &amp; 3D avatar →</button></div>
+            </div>
+
+            <!-- STEP 4: REVIEW & 3D AVATAR -->
+            <div class="wizard-page" id="wizard4">
+              <span class="eyebrow">04 · CONFIRM &amp; SAVE</span>
+              <h3>Your profile is ready to review.</h3>
+              <p class="muted">Inspect the 3D avatar proportions, verify before-and-after changes, and confirm every measurement before saving.</p>
+
+              <div class="avatar-review-panel">
+                <div class="avatar-review-head">
+                  <div>
+                    <span class="eyebrow">YOUR DIGITAL BODY</span>
+                    <h3>3D avatar preview</h3>
+                    <p class="muted">Drag to rotate · scroll or pinch to zoom · visual fitting aid only.</p>
+                  </div>
+                  <div class="avatar-view-buttons">
+                    <button type="button" class="secondary-btn active" data-avatar-view="front">Front</button>
+                    <button type="button" class="secondary-btn" data-avatar-view="side">Side</button>
+                    <button type="button" class="secondary-btn" data-avatar-view="back">Back</button>
+                    <button type="button" class="secondary-btn" data-avatar-view="reset">Reset</button>
+                  </div>
+                </div>
+                <div class="avatar-measure-toolbar">
+                  <label class="measure-select-wrap" for="avatarMeasureSelect">
+                    <span>Highlight:</span>
+                    <select id="avatarMeasureSelect" aria-label="Highlight measurement on avatar">
+                      <option value="all">All measurements</option>
+                    </select>
+                  </label>
+                  <div class="measure-toggle-group">
+                    <button type="button" class="secondary-btn active" id="showAllMeasurementsBtn">Show all measurements</button>
+                    <button type="button" class="secondary-btn" id="hideMeasurementsBtn">Hide measurements</button>
+                  </div>
+                </div>
+                <div class="avatar-viewer-wrap">
+                  <canvas id="avatarCanvas" aria-label="Interactive 3D body avatar"></canvas>
+                  <svg id="avatarLeaders" class="avatar-leaders" aria-hidden="true"></svg>
+                  <div id="avatarLabels" class="avatar-floating-labels" aria-live="polite"></div>
+                  <div id="avatarBadge" class="avatar-badge" hidden></div>
+                  <div id="avatarLoading" class="avatar-loading">Loading your 3D avatar…</div>
+                  <div id="avatarNotice" class="avatar-notice" hidden></div>
+                  <div id="avatarMarkers" class="avatar-markers" aria-live="polite"></div>
+                </div>
+                <div class="avatar-key">
+                  <span><i class="dot" style="background:#2d6a4f"></i> Height</span>
+                  <span><i class="dot" style="background:#d94848"></i> Bust</span>
+                  <span><i class="dot" style="background:#c96f2e"></i> Under bust</span>
+                  <span><i class="dot" style="background:#b8860b"></i> Waist</span>
+                  <span><i class="dot" style="background:#6f42c1"></i> Shoulder</span>
+                  <span><i class="dot" style="background:#d63384"></i> Armhole</span>
+                  <span><i class="dot" style="background:#0d6efd"></i> Arm length</span>
+                  <span><i class="dot" style="background:#087f8c"></i> Sleeve</span>
+                  <span><i class="dot" style="background:#7c4d25"></i> Length</span>
+                  <span><i class="dot" style="background:#e8590c"></i> Front neck</span>
+                  <span><i class="dot" style="background:#5c7cfa"></i> Back neck</span>
+                </div>
+                <p class="avatar-disclaimer">The avatar is a visual proportion aid only — it is <b>not</b> a validated virtual garment fitting simulation. Guide lines and labels display your actual reviewed measurement values (height in cm; other readings in your selected unit).</p>
+              </div>
+
+              <div id="reviewSizeBox" class="size-suggestion-box" hidden></div>
+
+              <h4 class="sub-heading">Measurement summary &amp; edits</h4>
+              <div class="review-summary-table" id="reviewSummary"></div>
+
+              <label class="confirm-check"><input type="checkbox" id="confirmMeasurements"> I confirm that I have reviewed every measurement above and understand camera-generated values are estimates unless verified with a tape.</label>
+
+              <div class="save-feedback" id="saveFeedback" hidden></div>
+
+              <div class="wizard-actions">
+                <button class="text-btn" data-back="3">← Edit measurements</button>
+                <div class="action-group">
+                  <button type="button" class="secondary-btn" id="printCurrentReportBtn">Print report</button>
+                  <button type="button" class="primary-btn" id="saveProfile">Save measurement profile</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI SCANNING ASSISTANT SIDE PANEL -->
+          <aside class="panel scan-side">
+            <span class="eyebrow">AI SCANNING ASSISTANT</span>
+            <div class="assistant-avatar">✦</div>
+            <h3 id="assistantTitle">Ready when you are.</h3>
+            <p class="muted" id="assistantMessage">Follow the simple prompts below. Everything runs locally on your device — no paid API or cloud upload needed.</p>
+            <ul class="assistant-list" id="assistantTips">
+              <li><i>✓</i> Stand straight with your full body in frame.</li>
+              <li><i>✓</i> Keep both arms slightly away from your body.</li>
+              <li><i>✓</i> Turn sideways for the side scan.</li>
+              <li><i>✓</i> Retake if lighting or posture is unclear.</li>
+            </ul>
+            <div class="device-box">
+              <span class="eyebrow">DEVICE CHECK</span>
+              <b id="deviceName">Checking browser…</b>
+              <small id="deviceDetails">Camera support is checked when you start.</small>
+            </div>
+            <div class="privacy-mini">
+              <span>⌑</span>
+              <div><b>Private by default</b><small>No body photos are uploaded by default. Clear or delete your profiles anytime.</small></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- PROFILES -->
+      <section class="view" id="profiles">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">YOUR SAVED DATA</span>
+            <h2>Measurement profiles</h2>
+            <p id="profilesSubtitle">Manage, edit, print, reuse, or delete your saved profiles.</p>
+          </div>
+          <div class="action-group">
+            <button type="button" class="secondary-btn danger-outline" id="deleteAllDataBtn">Delete all data</button>
+            <button type="button" class="primary-btn" data-go="scan">+ New profile</button>
+          </div>
+        </div>
+        <div id="correctionRequestsPanel" class="correction-panel" hidden></div>
+        <div id="profilesList" class="saved-list"></div>
+      </section>
+
+      <!-- HISTORY -->
+      <section class="view" id="history">
+        <div class="section-heading">
+          <div><span class="eyebrow">YOUR ACTIVITY</span><h2>Scan history</h2><p>Capture sessions recorded on this device.</p></div>
+          <button type="button" class="secondary-btn" id="clearHistoryBtn">Clear history</button>
+        </div>
+        <div id="historyList" class="saved-list"></div>
+      </section>
+
+      <footer>STITCHHUB SMART MEASUREMENTS <span>·</span> Guided camera estimates &amp; verified tailoring profiles</footer>
+    </main>
+  </div>
+
+  <!-- Printable Measurement Report Mount -->
+  <section id="printReport" class="print-report" aria-hidden="true"></section>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Help & Privacy Modal -->
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal">
+      <button class="modal-close" id="closeHelp" aria-label="Close help">×</button>
+      <span class="eyebrow">HOW IT WORKS &amp; PRIVACY</span>
+      <h2 id="helpTitle">Smart guidance, honest accuracy.</h2>
+      <p>StitchHub combines local MediaPipe pose detection, height-calibrated estimation, and a Three.js 3D preview to make measuring easier.</p>
+      <ul>
+        <li><b>Camera runs locally:</b> Video frames stay inside your browser and are never uploaded by default.</li>
+        <li><b>Estimates vs. exact fit:</b> Pose landmarks alone cannot provide exact circumferences. Always verify bust/chest, waist, hip, armhole, and neck with a tape.</li>
+        <li><b>Missing 3D models:</b> If <code>female-avatar.glb</code> / <code>male-avatar.glb</code> are absent, a clearly labelled generic fallback avatar is displayed.</li>
+        <li><b>Firebase ready:</b> When signed in to StitchHub, profiles sync under your UID and attach securely as snapshots to bookings.</li>
+        <li><b>Your control:</b> Edit, print, or delete any measurement profile at any time.</li>
+      </ul>
+      <button class="primary-btn" id="gotHelp">Got it</button>
+    </div>
+  </div>
+
+  <!-- View Saved Profile Modal (3D Avatar + All Measurements) -->
+  <div class="modal-backdrop" id="viewProfileModal" role="dialog" aria-modal="true" aria-labelledby="viewProfileTitle">
+    <div class="modal modal-wide">
+      <button class="modal-close" id="closeViewProfile" aria-label="Close profile preview">×</button>
+      <span class="eyebrow" id="viewProfileEyebrow">SAVED MEASUREMENT PROFILE</span>
+      <h2 id="viewProfileTitle">Profile preview</h2>
+      <div class="view-profile-meta" id="viewProfileMeta"></div>
+
+      <div class="avatar-review-panel compact-panel">
+        <div class="avatar-review-head">
+          <div>
+            <span class="eyebrow">3D AVATAR &amp; GUIDES</span>
+            <p class="muted">Drag to rotate · scroll or pinch to zoom · visual proportion aid only.</p>
+          </div>
+          <div class="avatar-view-buttons">
+            <button type="button" class="secondary-btn active" data-view-avatar-preset="front">Front</button>
+            <button type="button" class="secondary-btn" data-view-avatar-preset="side">Side</button>
+            <button type="button" class="secondary-btn" data-view-avatar-preset="back">Back</button>
+            <button type="button" class="secondary-btn" data-view-avatar-preset="reset">Reset</button>
+          </div>
+        </div>
+        <div class="avatar-measure-toolbar">
+          <label class="measure-select-wrap" for="viewAvatarMeasureSelect">
+            <span>Highlight:</span>
+            <select id="viewAvatarMeasureSelect" aria-label="Highlight measurement on saved profile avatar">
+              <option value="all">All measurements</option>
+            </select>
+          </label>
+          <div class="measure-toggle-group">
+            <button type="button" class="secondary-btn active" id="viewShowAllBtn">Show all measurements</button>
+            <button type="button" class="secondary-btn" id="viewHideAllBtn">Hide measurements</button>
+          </div>
+        </div>
+        <div class="avatar-viewer-wrap view-avatar-wrap">
+          <canvas id="viewAvatarCanvas" aria-label="Saved profile 3D avatar preview"></canvas>
+          <svg id="viewAvatarLeaders" class="avatar-leaders" aria-hidden="true"></svg>
+          <div id="viewAvatarLabels" class="avatar-floating-labels" aria-live="polite"></div>
+          <div id="viewAvatarBadge" class="avatar-badge" hidden></div>
+          <div id="viewAvatarLoading" class="avatar-loading">Loading your 3D avatar…</div>
+          <div id="viewAvatarNotice" class="avatar-notice" hidden></div>
+          <div id="viewAvatarMarkers" class="avatar-markers" aria-live="polite"></div>
+        </div>
+        <p class="avatar-disclaimer">The avatar is a visual proportion aid only — it is <b>not</b> a validated virtual garment fitting simulation. Guide lines show your saved values (height in cm; other readings in your saved unit).</p>
+      </div>
+
+      <h4 class="sub-heading">Saved measurements</h4>
+      <div class="review-summary-table" id="viewProfileTable"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" id="viewProfilePrintBtn">Print report</button>
+        <button type="button" class="secondary-btn" id="viewProfileEditBtn">Edit / Reuse</button>
+        <button type="button" class="primary-btn" id="viewProfileCloseBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Booking Profile Attachment Modal (shown when integrating with booking flow or testing locally) -->
+  <div class="modal-backdrop" id="bookingModal" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
+    <div class="modal">
+      <button class="modal-close" id="closeBookingModal" aria-label="Close booking dialog">×</button>
+      <span class="eyebrow">BOOKING INTEGRATION</span>
+      <h2 id="bookingModalTitle">Attach profile to booking</h2>
+      <p id="bookingModalDesc">A locked snapshot of your confirmed measurements will be attached to the selected booking so only your assigned tailor can view it.</p>
+      <label class="modal-field">Booking ID<input id="bookingIdInput" placeholder="Enter existing StitchHub booking ID"></label>
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" id="cancelBookingAttach">Cancel</button>
+        <button type="button" class="primary-btn" id="confirmBookingAttach">Attach snapshot</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="./smart-measurements/firebase-bridge.js"></script>
+  <script type="module" src="./smart-measurements/app.js"></script>
+</body>
+</html>

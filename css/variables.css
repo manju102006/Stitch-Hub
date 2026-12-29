@@ -1,0 +1,49 @@
+
+:root {
+  /* Main brand colors */
+  --plum: #506b58;
+  --plum-dark: #425d49;
+  --rose: #849487;
+  --accent: #dfe8dc;
+
+  /* Background colors */
+  --ivory: #f7f7f1;
+  --surface: #FFFFFF;
+  --charcoal: #26352d;
+  --muted: #77718B;
+  --border: #e8ebe3;
+
+  /* Status colors */
+  --success: #2F8B70;
+  --warning: #C18A42;
+  --danger: #C34D69;
+
+  /* Shadows */
+  --shadow-sm: 0 6px 18px rgba(57, 67, 166, 0.08);
+  --shadow-lg: 0 18px 48px rgba(57, 43, 130, 0.15);
+
+  /* Rounded corners */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  --content: 1180px;
+
+  /* New gradient */
+  --brand-gradient: linear-gradient(
+    135deg,
+    #425d49 0%,
+    #506b58 35%,
+    #506b58 65%,
+    #849487 85%,
+    #dfe8dc 100%
+  );
+
+  --soft-gradient: linear-gradient(
+    135deg,
+    #e0e8dd,
+    #f0f2eb,
+    #f3e4d9
+  );
+}
+

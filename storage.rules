@@ -1,0 +1,65 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function trackingRecord(trackingId) {
+      return firestore.get(
+        /databases/(default)/documents/fabricTracking/$(trackingId)
+      ).data;
+    }
+
+    function isActiveCustomer(uid) {
+      return firestore.get(
+        /databases/(default)/documents/users/$(uid)
+      ).data.role == 'customer'
+        && firestore.get(
+          /databases/(default)/documents/users/$(uid)
+        ).data.accountStatus == 'active';
+    }
+
+    function isActiveApprovedTailor(uid) {
+      return firestore.get(
+        /databases/(default)/documents/users/$(uid)
+      ).data.role == 'tailor'
+        && firestore.get(
+          /databases/(default)/documents/users/$(uid)
+        ).data.accountStatus == 'active'
+        && firestore.get(
+          /databases/(default)/documents/tailors/$(uid)
+        ).data.verificationStatus == 'approved';
+    }
+
+    function isTrackingMember(record) {
+      return request.auth != null
+        && (request.auth.uid == record.customerId
+          || request.auth.uid == record.tailorId);
+    }
+
+    function canUploadFabricPhoto(trackingId, uploaderId) {
+      let record = trackingRecord(trackingId);
+      return request.auth != null
+        && request.auth.uid == uploaderId
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType in [
+          'image/jpeg', 'image/png', 'image/webp'
+        ]
+        && request.resource.metadata.trackingId == trackingId
+        && request.resource.metadata.uploaderId == uploaderId
+        && ((request.auth.uid == record.customerId
+            && record.provider == 'Customer'
+            && isActiveCustomer(request.auth.uid))
+          || (request.auth.uid == record.tailorId
+            && isActiveApprovedTailor(request.auth.uid)));
+    }
+
+    match /fabricTracking/{trackingId}/{uploaderId}/{fileName} {
+      allow read: if isTrackingMember(trackingRecord(trackingId));
+      allow create, update: if canUploadFabricPhoto(trackingId, uploaderId);
+      allow delete: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

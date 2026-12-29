@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+node_modules/
+coverage/
+*.log
+service-account*.json
+*serviceAccountKey*.json
+*-firebase-adminsdk-*.json
+*private-key*.json
+*private_key*.json
+*.pem
+*.key
+*.backup
+*.bak
+*credential*backup*
+*secret*backup*
