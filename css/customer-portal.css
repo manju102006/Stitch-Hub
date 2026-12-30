@@ -1,25 +1,38 @@
 .customer-portal .portal-layout {
-  grid-template-columns: 248px minmax(0, 1fr);
+  --sidebar-width: 248px;
+  --booking-page-gutter: clamp(18px, 3vw, 38px);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "sidebar main";
+  width: 100%;
+  min-width: 0;
 }
 
 .customer-portal .portal-sidebar {
   position: fixed;
+  inset: 0 auto 0 0;
   z-index: 100;
-  width: 248px;
+  width: var(--sidebar-width);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   transition: width .18s ease, transform .18s ease;
 }
 
 .customer-portal .portal-main {
+  grid-area: main;
   grid-column: 2;
+  width: 100%;
   min-width: 0;
 }
 
 .customer-portal .portal-layout.sidebar-collapsed {
-  grid-template-columns: 80px minmax(0, 1fr);
+  --sidebar-width: var(--sidebar-collapsed);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
 }
 
 .customer-portal .portal-layout.sidebar-collapsed .portal-sidebar {
-  width: 80px;
+  width: var(--sidebar-width);
   padding-inline: 12px;
 }
 
@@ -49,6 +62,9 @@
   display: grid;
   gap: 18px;
   padding-block: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .customer-portal .portal-nav-group {
@@ -74,7 +90,108 @@
   top: 0;
   z-index: 80;
   height: 76px;
-  padding: 0 24px;
+  min-width: 0;
+  padding-inline: var(--booking-page-gutter, 24px);
+}
+
+.booking-page {
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.booking-page .portal-content {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: var(--booking-page-gutter, 24px);
+}
+
+.booking-page .portal-content > .section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin-bottom: 22px;
+}
+
+.booking-page .section-heading > div,
+.booking-page .portal-panel,
+.booking-page #booking-form,
+.booking-page .form-grid {
+  min-width: 0;
+}
+
+.booking-page .portal-content > .portal-panel {
+  margin: 0 0 18px;
+}
+
+.booking-page #selected-tailor > div {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: start !important;
+  gap: 14px 24px !important;
+}
+
+.booking-page #selected-tailor > div > strong {
+  justify-self: end;
+  max-width: 360px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-beige);
+  border-radius: var(--radius-sm);
+  background: var(--bg-ivory);
+  color: var(--primary-dark);
+  font-size: .88rem;
+  line-height: 1.4;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.booking-page #tailor-availability-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+
+.booking-page #tailor-availability-info > div {
+  min-width: 0;
+  margin: 0 !important;
+  padding: 14px;
+  border: 1px solid var(--border-beige);
+  border-radius: var(--radius-md);
+  background: var(--bg-ivory);
+}
+
+.booking-page #tailor-availability-info > div:first-child > div {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 8px !important;
+  margin-top: 10px !important;
+}
+
+.booking-page #tailor-availability-info .badge {
+  display: block;
+  max-width: 100%;
+  padding: 7px 9px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.booking-page #tailor-availability-info p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.booking-page #tailor-availability-info > small {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
+.portal-sidebar-overlay {
+  display: none;
 }
 
 .customer-portal .portal-topbar-left,
@@ -317,10 +434,13 @@
 @media (max-width: 900px) {
   .customer-portal .portal-layout,
   .customer-portal .portal-layout.sidebar-collapsed {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "main";
   }
 
   .customer-portal .portal-main {
+    grid-area: auto;
     grid-column: 1;
   }
 
@@ -328,6 +448,9 @@
   .customer-portal .portal-layout.sidebar-collapsed .portal-sidebar {
     width: 248px;
     padding: 22px 16px;
+    inset: 0 auto 0 0;
+    height: 100vh;
+    height: 100dvh;
     transform: translateX(-100%);
   }
 
@@ -351,9 +474,27 @@
     display: none;
   }
 
+  .customer-portal .portal-mobile-menu {
+    display: inline-grid;
+  }
+
+  .customer-portal .portal-sidebar.open + .portal-sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    background: rgba(38, 47, 37, .42);
+    cursor: pointer;
+  }
+
   .customer-portal .portal-topbar {
     height: 68px;
-    padding: 0 14px;
+    padding-inline: var(--booking-page-gutter, 14px);
   }
 
   .customer-portal .portal-profile-copy,
@@ -372,6 +513,21 @@
 }
 
 @media (max-width: 560px) {
+  .booking-page #selected-tailor > div,
+  .booking-page #tailor-availability-info {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .booking-page #selected-tailor > div > strong {
+    justify-self: start;
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .booking-page #tailor-availability-info > small {
+    grid-column: auto;
+  }
+
   .customer-portal .portal-page-heading {
     display: none;
   }

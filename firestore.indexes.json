@@ -42,6 +42,14 @@
       ]
     },
     {
+      "collectionGroup": "tailorAppointmentSlots",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tailorId", "order": "ASCENDING" },
+        { "fieldPath": "appointmentDate", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "reviews",
       "queryScope": "COLLECTION",
       "fields": [

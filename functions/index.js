@@ -28,6 +28,55 @@ const maxCharge = 1000000000;
 
 exports.roleAssistant = createRoleAssistant(db);
 
+exports.getTailorDeliveryCapacity = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in to check delivery availability.");
+  }
+  const { tailorId, deliveryDate } = request.data || {};
+  if (typeof tailorId !== "string" || !tailorId || tailorId.includes("/")
+    || typeof deliveryDate !== "string"
+    || !/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate)) {
+    throw new HttpsError("invalid-argument", "A tailor and valid delivery date are required.");
+  }
+  const dateParts = deliveryDate.split("-").map(Number);
+  const parsedDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
+  if (parsedDate.toISOString().slice(0, 10) !== deliveryDate) {
+    throw new HttpsError("invalid-argument", "The delivery date is invalid.");
+  }
+  const [customerSnapshot, tailorSnapshot, availabilitySnapshot] = await Promise.all([
+    db.collection("users").doc(request.auth.uid).get(),
+    db.collection("tailors").doc(tailorId).get(),
+    db.collection("tailorAvailability").doc(tailorId).get(),
+  ]);
+  if (!customerSnapshot.exists
+    || customerSnapshot.data().role !== "customer"
+    || customerSnapshot.data().accountStatus !== "active") {
+    throw new HttpsError("permission-denied", "An active customer account is required.");
+  }
+  if (!tailorSnapshot.exists || tailorSnapshot.data().verificationStatus !== "approved") {
+    throw new HttpsError("not-found", "The approved tailor could not be found.");
+  }
+  const maximum = availabilitySnapshot.data()?.deliverySettings?.maxOrdersPerDate;
+  if (!Number.isInteger(maximum) || maximum < 1 || maximum > 100) {
+    return { configured: false, maximum: null, activeCount: 0, remaining: null };
+  }
+  const bookingSnapshot = await db.collection("bookings")
+    .where("tailorId", "==", tailorId)
+    .get();
+  const terminalStatuses = new Set(["Completed", "Delivered", "Cancelled", "Rejected"]);
+  const activeCount = bookingSnapshot.docs.filter((bookingDocument) => {
+    const booking = bookingDocument.data();
+    return !terminalStatuses.has(booking.status)
+      && (booking.expectedDeliveryDate === deliveryDate || booking.deliveryDate === deliveryDate);
+  }).length;
+  return {
+    configured: true,
+    maximum,
+    activeCount,
+    remaining: Math.max(0, maximum - activeCount),
+  };
+});
+
 function notificationDocumentId(key, recipientUid) {
   return crypto.createHash("sha256")
     .update(`${key}:${recipientUid}`)

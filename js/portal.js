@@ -174,7 +174,14 @@ export function initPortal(role) {
   if (["customer", "tailor", "admin"].includes(role)) setupNotificationDropdown(role);
   document.querySelectorAll("[data-logout]").forEach((button) => button.addEventListener("click", () => logout()));
   document.querySelectorAll("[data-mobile-menu]").forEach((button) => button.addEventListener("click", () => {
-    document.querySelector(".portal-sidebar")?.classList.toggle("open");
+    const sidebar = button.closest(".portal-layout")?.querySelector(".portal-sidebar");
+    if (!sidebar) return;
+    button.setAttribute("aria-expanded", String(sidebar.classList.toggle("open")));
+  }));
+  document.querySelectorAll("[data-sidebar-overlay]").forEach((button) => button.addEventListener("click", () => {
+    const layout = button.closest(".portal-layout");
+    layout?.querySelector(".portal-sidebar")?.classList.remove("open");
+    layout?.querySelector("[data-mobile-menu]")?.setAttribute("aria-expanded", "false");
   }));
   document.querySelectorAll("[data-sidebar-toggle]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -240,7 +247,7 @@ function setupCustomerPortalShell() {
 
   topbar.innerHTML = `
     <div class="portal-topbar-left">
-      <button class="icon-btn portal-mobile-menu" data-mobile-menu aria-label="Open customer menu" type="button">
+      <button class="icon-btn portal-mobile-menu" data-mobile-menu aria-label="Open customer menu" aria-expanded="false" type="button">
         <i data-lucide="menu"></i>
       </button>
       <button class="icon-btn portal-sidebar-toggle" data-sidebar-toggle aria-label="Collapse sidebar" aria-expanded="true" type="button">

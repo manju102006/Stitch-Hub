@@ -1,3 +1,26 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Availability — StitchHub</title><link rel="stylesheet" href="/css/variables.css"><link rel="stylesheet" href="/css/reset.css"><link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/portal.css"><link rel="stylesheet" href="/css/portal-pages.css"><link rel="stylesheet" href="/css/theme.css"><script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script></head>
-<body data-portal-page="tailor-availability"><main class="portal-layout"><aside class="portal-sidebar"><a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a><nav class="portal-nav"><a href="/tailor/dashboard.html"><i data-lucide="layout-dashboard"></i>Dashboard</a></nav><div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button">Log out</button></div></aside><section class="portal-main"><header class="portal-topbar"><button class="icon-btn portal-mobile-menu" data-mobile-menu aria-label="Open menu"><i data-lucide="menu"></i></button><strong>Tailor portal</strong><strong data-profile-name>Loading…</strong></header><div class="portal-content"><span class="eyebrow">Schedule</span><h1>Availability Management</h1><p>Set your usual working days and hours, and record dates when you are unavailable.</p><div id="portal-page-status" role="status" aria-live="polite">Loading availability…</div><div id="portalPageContent"></div></div></section></main><script type="module">import { initPortal } from "/js/portal.js";import { initPortalPage } from "/js/portal-pages.js";initPortal("tailor");initPortalPage();</script></body></html>
+<body data-portal-page="tailor-availability">
+  <main class="portal-layout">
+    <aside class="portal-sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <nav class="portal-nav"><a href="/tailor/dashboard.html"><i data-lucide="layout-dashboard"></i>Dashboard</a></nav>
+      <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button">Log out</button></div>
+    </aside>
+    <section class="portal-main">
+      <header class="portal-topbar">
+        <button class="icon-btn portal-mobile-menu" data-mobile-menu aria-label="Open menu"><i data-lucide="menu"></i></button>
+        <strong>Tailor portal</strong><strong data-profile-name>Loading…</strong>
+      </header>
+      <div class="portal-content">
+        <span class="eyebrow">Schedule</span>
+        <h1>Smart Availability Calendar</h1>
+        <p>Manage working hours, delivery capacity, appointments, holidays and personal leave.</p>
+        <div id="portal-page-status" role="status" aria-live="polite">Loading availability…</div>
+        <div id="portalPageContent"></div>
+      </div>
+    </section>
+  </main>
+  <script type="module">import { initPortal } from "/js/portal.js";import { initPortalPage } from "/js/portal-pages.js";initPortal("tailor");initPortalPage();</script>
+</body>
+</html>

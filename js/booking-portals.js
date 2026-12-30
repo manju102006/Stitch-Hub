@@ -235,14 +235,62 @@ function balanceCustomerPanel(booking) {
 async function cancelCustomerBooking(bookingId) {
   if (!window.confirm("Cancel this booking?")) return;
   try {
-    await updateDoc(doc(db, "bookings", bookingId), {
-      status: "Cancelled",
-      updatedAt: serverTimestamp()
-    });
+    await updateBookingAndReleaseAppointment(bookingId, "Cancelled");
     showToast("Booking cancelled.", "success");
   } catch (error) {
     showToast(error.message || "Booking could not be cancelled.", "error");
   }
+}
+
+export async function updateBookingAndReleaseAppointment(bookingId, status) {
+  if (!["Cancelled", "Rejected"].includes(status)) {
+    throw new Error("Unsupported booking status change.");
+  }
+  const bookingRef = doc(db, "bookings", bookingId);
+  await runTransaction(db, async (transaction) => {
+    const bookingSnapshot = await transaction.get(bookingRef);
+    if (!bookingSnapshot.exists()) throw new Error("The booking could not be found.");
+    const booking = bookingSnapshot.data();
+    const appointmentId = booking.appointment?.appointmentId;
+    let appointmentRef = null;
+    let appointmentSnapshot = null;
+    let slotRef = null;
+    let slotSnapshot = null;
+
+    if (appointmentId) {
+      appointmentRef = doc(db, "tailorAppointments", appointmentId);
+      appointmentSnapshot = await transaction.get(appointmentRef);
+      if (!appointmentSnapshot.exists()) {
+        throw new Error("The linked appointment could not be found.");
+      }
+      const appointment = appointmentSnapshot.data();
+      if (appointment.status === "reserved") {
+        if (!appointment.slotId) throw new Error("The appointment slot link is missing.");
+        slotRef = doc(db, "tailorAppointmentSlots", appointment.slotId);
+        slotSnapshot = await transaction.get(slotRef);
+        if (!slotSnapshot.exists()
+          || slotSnapshot.data().status !== "reserved"
+          || slotSnapshot.data().appointmentId !== appointmentId) {
+          throw new Error("The appointment reservation could not be released safely.");
+        }
+      }
+    }
+
+    transaction.update(bookingRef, {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+    if (appointmentSnapshot?.data().status === "reserved" && slotRef && slotSnapshot) {
+      transaction.update(appointmentRef, {
+        status: "cancelled",
+        updatedAt: serverTimestamp(),
+      });
+      transaction.update(slotRef, {
+        status: "available",
+        updatedAt: serverTimestamp(),
+      });
+    }
+  });
 }
 
 export function initTailorBookings(options = {}) {
@@ -823,10 +871,7 @@ async function tailorAction(button) {
       await requestBalancePayment(bookingId);
       showToast("Balance payment requested.", "success");
     } else if (action === "reject") {
-      await updateDoc(doc(db, "bookings", bookingId), {
-        status: "Rejected",
-        updatedAt: serverTimestamp()
-      });
+      await updateBookingAndReleaseAppointment(bookingId, "Rejected");
       showToast("Booking rejected.", "success");
     } else {
       const card = button.closest(".booking-card, .booking-details-dialog");

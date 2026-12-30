@@ -24,6 +24,14 @@ const bookingId = `${testId}-booking`;
 const serviceId = `${testId}-service`;
 const savedTailorId = `${customerUid}_${tailorUid}`;
 const availabilityId = tailorUid;
+const appointmentBookingId = `${testId}-appointment-booking`;
+const appointmentId = `${testId}-appointment`;
+const duplicateAppointmentId = `${testId}-duplicate-appointment`;
+const duplicateAppointmentBookingId = `${testId}-duplicate-appointment-booking`;
+const appointmentDate = "2030-01-02";
+const appointmentStart = "10:00";
+const appointmentEnd = "10:30";
+const appointmentSlotId = `${tailorUid}_${appointmentDate}_${appointmentStart}`;
 const reviewId = `${customerUid}_${bookingId}`;
 const bookingDetailsId = `${testId}-booking-details`;
 const quotationNotificationId = `${testId}-quotation-notification`;
@@ -142,7 +150,7 @@ function initialPickupArrangement() {
   };
 }
 
-function createBookingWrite(id, customerDetails, selectedDesign = null) {
+function createBookingWrite(id, customerDetails, selectedDesign = null, appointment = null) {
   const selectedDesignField = selectedDesign
     ? {
         selectedDesign: mapValue({
@@ -185,6 +193,7 @@ function createBookingWrite(id, customerDetails, selectedDesign = null) {
           }
         },
         fabricArrangement: fabricArrangementValue(initialPickupArrangement()),
+        ...(appointment ? { appointment: firestoreValue(appointment) } : {}),
         status: { stringValue: "Booking Received" },
         stage: { stringValue: "Booking Confirmed" },
         ...selectedDesignField,
@@ -1969,6 +1978,16 @@ async function testDirectQuotationWorkflow(customerToken, otherCustomerToken, ta
 
 async function testNewPortalPageRules(adminToken, customerToken, otherCustomerToken, tailorToken, submissionTailorToken) {
   await db.collection("tailors").doc(tailorUid).update({ verificationStatus: "approved" });
+  const customerProfile = (await db.collection("users").doc(customerUid).get()).data();
+  const customerDetails = {
+    fullName: customerProfile.fullName,
+    email: customerProfile.email,
+    phone: customerProfile.phone,
+    address: customerProfile.address,
+    city: customerProfile.city,
+    state: customerProfile.state,
+    pincode: customerProfile.pincode,
+  };
 
   await db.collection("notifications").doc(notificationId).set({
     userId: customerUid,
@@ -2303,6 +2322,16 @@ async function testNewPortalPageRules(adminToken, customerToken, otherCustomerTo
   ]);
   assert.equal(customerServiceCreate.status, 403, "Customers may not create services.");
 
+  const weeklySchedule = Object.fromEntries(
+    ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+      .map((day) => [day, {
+        enabled: day !== "Sunday",
+        startTime: "09:00",
+        endTime: "18:00",
+        breakStart: "13:00",
+        breakEnd: "14:00",
+      }]),
+  );
   const availabilityCreate = await commitWrites(tailorToken, [
     createDocumentWrite("tailorAvailability", availabilityId, {
       tailorId: tailorUid,
@@ -2310,9 +2339,108 @@ async function testNewPortalPageRules(adminToken, customerToken, otherCustomerTo
       startTime: "09:00",
       endTime: "17:00",
       unavailableDates: ["2030-01-01"],
+      weeklySchedule,
+      deliverySettings: { maxOrdersPerDate: 5 },
+      appointmentSettings: { durationMinutes: 30 },
     }, ["createdAt", "updatedAt"]),
   ]);
-  assert.equal(availabilityCreate.status, 200, "Approved tailors may save their availability.");
+  assert.equal(availabilityCreate.status, 200, `Approved tailors may save their availability: ${await availabilityCreate.text()}`);
+  const customerAvailabilityUpdate = await commitWrites(customerToken, [{
+    update: {
+      name: documentName("tailorAvailability", availabilityId),
+      fields: {
+        deliverySettings: {
+          mapValue: { fields: { maxOrdersPerDate: { integerValue: "1" } } },
+        },
+      },
+    },
+    updateMask: { fieldPaths: ["deliverySettings"] },
+    updateTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }],
+  }]);
+  assert.equal(customerAvailabilityUpdate.status, 403, "Customers may not edit tailor availability.");
+
+  const appointmentLink = {
+    appointmentId,
+    slotId: appointmentSlotId,
+    appointmentDate,
+    startTime: appointmentStart,
+    endTime: appointmentEnd,
+    status: "reserved",
+  };
+  const reservation = await commitWrites(customerToken, [
+    createBookingWrite(appointmentBookingId, customerDetails, null, appointmentLink),
+    createDocumentWrite("tailorAppointments", appointmentId, {
+      ...appointmentLink,
+      tailorId: tailorUid,
+      customerId: customerUid,
+      bookingId: appointmentBookingId,
+    }, ["createdAt", "updatedAt"]),
+    createDocumentWrite("tailorAppointmentSlots", appointmentSlotId, {
+      slotId: appointmentSlotId,
+      appointmentId,
+      tailorId: tailorUid,
+      appointmentDate,
+      startTime: appointmentStart,
+      endTime: appointmentEnd,
+      status: "reserved",
+    }, ["updatedAt"]),
+  ]);
+  assert.equal(reservation.status, 200, await reservation.text());
+  assert.equal((await getDocument(otherCustomerToken, "tailorAppointments", appointmentId)).status, 403,
+    "Other customers must not read a private appointment record.");
+  const publicSlots = await runQuery(customerToken, "tailorAppointmentSlots", "tailorId", tailorUid);
+  assert.equal(publicSlots.status, 200, "Customers may read sanitized appointment slot availability.");
+  const visibleSlot = (await publicSlots.json()).find((row) => row.document?.name.endsWith(`/${appointmentSlotId}`));
+  assert.ok(visibleSlot, "The reserved slot is visible to customers.");
+  assert.equal(visibleSlot.document.fields.customerId, undefined,
+    "Public appointment slot data must not contain customer identity.");
+
+  const duplicateReservation = await commitWrites(customerToken, [
+    createBookingWrite(duplicateAppointmentBookingId, customerDetails, null, {
+      ...appointmentLink,
+      appointmentId: duplicateAppointmentId,
+    }),
+    createDocumentWrite("tailorAppointments", duplicateAppointmentId, {
+      ...appointmentLink,
+      appointmentId: duplicateAppointmentId,
+      tailorId: tailorUid,
+      customerId: customerUid,
+      bookingId: duplicateAppointmentBookingId,
+    }, ["createdAt", "updatedAt"]),
+    {
+      update: {
+        name: documentName("tailorAppointmentSlots", appointmentSlotId),
+        fields: firestoreValue({
+          slotId: appointmentSlotId,
+          appointmentId: duplicateAppointmentId,
+          tailorId: tailorUid,
+          appointmentDate,
+          startTime: appointmentStart,
+          endTime: appointmentEnd,
+          status: "reserved",
+        }).mapValue.fields,
+      },
+      updateMask: {
+        fieldPaths: [
+          "slotId", "appointmentId", "tailorId", "appointmentDate",
+          "startTime", "endTime", "status",
+        ],
+      },
+      currentDocument: { exists: true },
+      updateTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }],
+    },
+  ]);
+  assert.equal(duplicateReservation.status, 403,
+    "A customer cannot claim an already reserved deterministic slot again.");
+  const releasedReservation = await commitWrites(customerToken, [
+    statusUpdate("bookings", appointmentBookingId, "status", "Cancelled"),
+    statusUpdate("tailorAppointments", appointmentId, "status", "cancelled"),
+    statusUpdate("tailorAppointmentSlots", appointmentSlotId, "status", "available"),
+  ]);
+  assert.equal(releasedReservation.status, 200,
+    "Cancelling an owned booking releases its linked appointment slot atomically.");
+  const releasedSlot = await getDocument(customerToken, "tailorAppointmentSlots", appointmentSlotId);
+  assert.equal((await releasedSlot.json()).fields.status.stringValue, "available");
 
   await db.collection("bookings").doc(bookingId).update({ status: "Completed" });
   const reviewCreate = await commitWrites(customerToken, [
@@ -2459,9 +2587,14 @@ async function cleanup() {
     db.collection("favourites").doc(favouriteId).delete(),
     db.collection("reviews").doc(reviewId).delete(),
     db.collection("bookings").doc(bookingId).delete(),
+    db.collection("bookings").doc(appointmentBookingId).delete(),
+    db.collection("bookings").doc(duplicateAppointmentBookingId).delete(),
     db.collection("bookings").doc(bookingDetailsId).delete(),
     db.collection("bookings").doc(forgedBookingDetailsId).delete(),
     db.collection("bookings").doc(forgedDesignBookingId).delete(),
+    db.collection("tailorAppointments").doc(appointmentId).delete(),
+    db.collection("tailorAppointments").doc(duplicateAppointmentId).delete(),
+    db.collection("tailorAppointmentSlots").doc(appointmentSlotId).delete(),
     db.collection("designs").doc(designId).delete(),
     db.collection("specializationRequests").doc(specializationRequestId).delete(),
     db.collection("specializationRequests").doc(rejectedSpecializationRequestId).delete(),

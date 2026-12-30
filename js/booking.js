@@ -1,15 +1,19 @@
 import { auth, db, isFirebaseConfigured, storage } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
+  getFunctions,
+  httpsCallable,
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+import {
   collection,
   doc,
   getDoc,
   getDocs,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
-  writeBatch,
   where,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {
@@ -43,18 +47,12 @@ function isDateAvailable(dateValue, availability) {
     };
   }
 
-  // No published schedule: retain existing booking behaviour.
-  if (
-    !availability ||
-    !Array.isArray(availability.workingDays) ||
-    availability.workingDays.length === 0
-  ) {
+  if (!availability) {
     return {
       available: true,
       message: ""
     };
   }
-
   const selectedDate = new Date(`${dateValue}T12:00:00`);
 
   if (Number.isNaN(selectedDate.getTime())) {
@@ -65,19 +63,33 @@ function isDateAvailable(dateValue, availability) {
   }
 
   const dayName = BOOKING_WEEKDAYS[selectedDate.getDay()];
-
-  // Check weekly working days
-  if (!availability.workingDays.includes(dayName)) {
+  const weeklySchedule = availability.weeklySchedule
+    && typeof availability.weeklySchedule === "object"
+    && Object.keys(availability.weeklySchedule).length
+    ? availability.weeklySchedule
+    : null;
+  if (weeklySchedule) {
+    const day = weeklySchedule[dayName];
+    if (!day || day.enabled !== true) {
+      return {
+        available: false,
+        message: `The tailor is unavailable on ${dayName}. Please select another date.`
+      };
+    }
+  } else if (Array.isArray(availability.workingDays) && availability.workingDays.length
+    && !availability.workingDays.includes(dayName)) {
     return {
       available: false,
       message: `The tailor is unavailable on ${dayName}. Please select another date.`
     };
   }
-
-  // Check holidays and personal leave
-  const unavailableDates = availability.unavailableDates || [];
-
-  if (unavailableDates.includes(dateValue)) {
+  const unavailableDates = Array.isArray(availability.unavailableDates)
+    ? availability.unavailableDates
+    : [];
+  const blocked = unavailableDates.some((entry) =>
+    typeof entry === "string" ? entry === dateValue : entry?.date === dateValue
+  );
+  if (blocked) {
     return {
       available: false,
       message: "The tailor has blocked this date. Please select another date."
@@ -110,10 +122,14 @@ function renderTailorAvailability(availability) {
     return;
   }
 
-  const days = Array.isArray(availability.workingDays)
-    ? availability.workingDays
-    : [];
-
+  const weeklySchedule = availability.weeklySchedule
+    && typeof availability.weeklySchedule === "object"
+    ? availability.weeklySchedule
+    : null;
+  const days = weeklySchedule
+    ? BOOKING_WEEKDAYS.slice(1).concat(BOOKING_WEEKDAYS[0])
+      .filter((day) => weeklySchedule[day]?.enabled)
+    : Array.isArray(availability.workingDays) ? availability.workingDays : [];
   const unavailable = Array.isArray(availability.unavailableDates)
     ? availability.unavailableDates
     : [];
@@ -123,13 +139,15 @@ function renderTailorAvailability(availability) {
       <strong>Working Days</strong>
 
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
-        ${
-          days.length
-            ? days
-                .map((day) => `<span class="badge">${escapeHtml(day)}</span>`)
-                .join("")
-            : "<span>No working days configured</span>"
-        }
+        ${days.length
+          ? days.map((day) => {
+              const hours = weeklySchedule?.[day];
+              const label = hours?.startTime && hours?.endTime
+                ? `${day} ${hours.startTime}–${hours.endTime}`
+                : day;
+              return `<span class="badge">${escapeHtml(label)}</span>`;
+            }).join("")
+          : "<span>No working days configured</span>"}
       </div>
     </div>
 
@@ -137,9 +155,9 @@ function renderTailorAvailability(availability) {
       <strong>Working Hours</strong>
 
       <p style="margin-top:6px">
-        ${escapeHtml(availability.startTime || "Not specified")}
-        –
-        ${escapeHtml(availability.endTime || "Not specified")}
+        ${weeklySchedule
+          ? "See the weekday hours above."
+          : `${escapeHtml(availability.startTime || "Not specified")} – ${escapeHtml(availability.endTime || "Not specified")}`}
       </p>
     </div>
 
@@ -149,7 +167,9 @@ function renderTailorAvailability(availability) {
       <p style="margin-top:6px">
         ${
           unavailable.length
-            ? escapeHtml(unavailable.join(", "))
+            ? escapeHtml(unavailable.map((entry) =>
+                typeof entry === "string" ? entry : `${entry.date}${entry.reason ? ` (${entry.reason})` : ""}`
+              ).join(", "))
             : "No holidays currently blocked"
         }
       </p>
@@ -166,9 +186,35 @@ function renderTailorAvailability(availability) {
 }
 function setupDeliveryDateValidation(form, availability) {
   const dateInput = form.elements.namedItem("deliveryDate");
+  let validationRequest = 0;
 
-  const validateDate = () => {
-    const result = isDateAvailable(dateInput.value, availability);
+  const validateDate = async () => {
+    const requestId = ++validationRequest;
+    let result = isDateAvailable(dateInput.value, availability);
+    if (result.available && dateInput.value && availability?.deliverySettings?.maxOrdersPerDate) {
+      try {
+        const capacity = await calculateDeliveryCapacity(
+          availability.tailorId || form.elements.namedItem("tailorId").value,
+          dateInput.value,
+          availability,
+        );
+        if (capacity && capacity.remaining <= 0) {
+          result = {
+            available: false,
+            message: `This delivery date is fully booked (${capacity.maximum} order maximum).`,
+          };
+        } else if (capacity) {
+          result.message = `${capacity.remaining} of ${capacity.maximum} delivery slots remaining.`;
+        }
+      } catch (error) {
+        console.error("Could not calculate delivery capacity:", error);
+        result = {
+          available: false,
+          message: "Delivery capacity could not be verified. Please try again.",
+        };
+      }
+    }
+    if (requestId !== validationRequest) return;
 
     dateInput.setCustomValidity(
       result.available ? "" : result.message
@@ -195,6 +241,122 @@ function setupDeliveryDateValidation(form, availability) {
   dateInput.addEventListener("input", validateDate);
 
   validateDate();
+}
+
+function localDateString(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function timeToMinutes(value) {
+  const [hours, minutes] = value.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+function formatTime(value) {
+  const [hours, minutes] = value.split(":").map(Number);
+  const suffix = hours >= 12 ? "PM" : "AM";
+  const displayHours = hours % 12 || 12;
+  return `${displayHours}:${String(minutes).padStart(2, "0")} ${suffix}`;
+}
+
+function minutesToTime(value) {
+  const hours = Math.floor(value / 60);
+  const minutes = value % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+function appointmentSlotId(tailorId, dateValue, startTime) {
+  return `${tailorId}_${dateValue}_${startTime}`;
+}
+
+async function calculateDeliveryCapacity(tailorId, dateValue, availability) {
+  if (!availability?.deliverySettings?.maxOrdersPerDate) return null;
+  const getCapacity = httpsCallable(
+    getFunctions(auth.app),
+    "getTailorDeliveryCapacity",
+  );
+  const response = await getCapacity({ tailorId, deliveryDate: dateValue });
+  return response.data.configured ? response.data : null;
+}
+
+function setupSmartAppointmentSelection(form, availability, tailorId) {
+  const dateInput = form.elements.namedItem("appointmentDate");
+  const slotField = document.querySelector("#appointmentSlotField");
+  const slotSelect = form.elements.namedItem("appointmentTime");
+  const feedback = document.querySelector("#appointment-slot-feedback");
+  if (!availability?.weeklySchedule && !availability?.appointmentSettings) {
+    dateInput.disabled = true;
+    return;
+  }
+  dateInput.disabled = false;
+  dateInput.min = localDateString(new Date());
+  let slotRequest = 0;
+
+  const renderSlots = async () => {
+    const requestId = ++slotRequest;
+    const dateValue = dateInput.value;
+    slotSelect.innerHTML = `<option value="">No appointment</option>`;
+    if (!dateValue) {
+      slotField.hidden = true;
+      return;
+    }
+    slotField.hidden = false;
+    slotSelect.disabled = true;
+    feedback.textContent = "Loading available slots...";
+    const date = new Date(`${dateValue}T12:00:00`);
+    const dayName = BOOKING_WEEKDAYS[date.getDay()];
+    const day = availability.weeklySchedule?.[dayName];
+    const blocked = (availability.unavailableDates || []).some((entry) =>
+      typeof entry === "string" ? entry === dateValue : entry?.date === dateValue
+    );
+    if (!day?.enabled || blocked) {
+      feedback.textContent = "This date is unavailable for appointments.";
+      slotSelect.disabled = false;
+      return;
+    }
+    const duration = Number(availability.appointmentSettings?.durationMinutes || 30);
+    try {
+      const slotSnapshot = await getDocs(query(
+      collection(db, "tailorAppointmentSlots"),
+      where("tailorId", "==", tailorId),
+      where("appointmentDate", "==", dateValue),
+      ));
+      if (requestId !== slotRequest) return;
+      const reserved = new Set(slotSnapshot.docs
+      .map((entry) => entry.data())
+      .filter((entry) => entry.status === "reserved")
+      .map((entry) => entry.startTime));
+      let generated = 0;
+      const now = new Date();
+      const opensAt = timeToMinutes(day.startTime);
+      const closesAt = timeToMinutes(day.endTime);
+      for (let cursor = opensAt; cursor + duration <= closesAt; cursor += duration) {
+        const start = minutesToTime(cursor);
+        const end = minutesToTime(cursor + duration);
+        if (day.breakStart && day.breakEnd
+          && cursor < timeToMinutes(day.breakEnd)
+          && cursor + duration > timeToMinutes(day.breakStart)) continue;
+        const slotDate = new Date(`${dateValue}T${start}:00`);
+        if (slotDate <= now || reserved.has(start)) continue;
+        slotSelect.insertAdjacentHTML("beforeend", `<option value="${start}|${end}">${escapeHtml(formatTime(start))} – ${escapeHtml(formatTime(end))}</option>`);
+        generated++;
+      }
+      slotSelect.disabled = false;
+      feedback.textContent = generated
+        ? `${generated} available appointment slot${generated === 1 ? "" : "s"}.`
+        : "No available appointment slots on this date.";
+    } catch (error) {
+      console.error("Could not load appointment availability:", error);
+      if (requestId === slotRequest) {
+        slotSelect.disabled = false;
+        feedback.textContent = "Appointment availability could not be loaded. Please try again.";
+      }
+    }
+  };
+  dateInput.addEventListener("change", () => { void renderSlots(); });
 }
 export function setupBookingPage() {
   if (!isFirebaseConfigured) {
@@ -238,9 +400,7 @@ async function initializeBooking(user, profile) {
   form.elements.namedItem("tailorId").value = tailorId;
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
-  form.elements.namedItem("deliveryDate").min = tomorrow
-    .toISOString()
-    .slice(0, 10);
+  form.elements.namedItem("deliveryDate").min = localDateString(tomorrow);
 
   try {
     const tailorSnapshot = await getDoc(doc(db, "tailors", tailorId));
@@ -265,6 +425,7 @@ async function initializeBooking(user, profile) {
 
     // Validate the customer's delivery date
     setupDeliveryDateValidation(form, tailorAvailability);
+    setupSmartAppointmentSelection(form, tailorAvailability, tailorId);
     document.querySelector("#selected-tailor").innerHTML = `
       <div style="display:flex;justify-content:space-between;gap:18px;align-items:center">
         <div><span class="badge"><i data-lucide="badge-check"></i> Approved boutique</span><h2 style="margin:8px 0 4px">${escapeHtml(tailor.shopName)}</h2><p style="color:var(--muted);margin:0">${escapeHtml([tailor.city, tailor.state].filter(Boolean).join(", "))}</p></div>
@@ -1025,6 +1186,17 @@ async function submitBooking(event, user, tailor, profile) {
     showToast("Choose a valid future delivery date.", "error");
     return;
   }
+  if (values.appointmentTime) {
+    if (!values.appointmentDate) {
+      showToast("Choose an appointment date.", "error");
+      return;
+    }
+    const appointmentDateTime = new Date(`${values.appointmentDate}T${values.appointmentTime.split("|")[0]}:00`);
+    if (Number.isNaN(appointmentDateTime.getTime()) || appointmentDateTime <= new Date()) {
+      showToast("Choose a future appointment time.", "error");
+      return;
+    }
+  }
   // Recheck the latest tailor availability before booking
   try {
     const latestAvailabilitySnapshot = await getDoc(
@@ -1040,6 +1212,40 @@ async function submitBooking(event, user, tailor, profile) {
     if (!availabilityCheck.available) {
       showToast(availabilityCheck.message, "error");
       return;
+    }
+    const capacity = await calculateDeliveryCapacity(values.tailorId, deliveryDate, latestAvailability);
+    if (capacity && capacity.remaining <= 0) {
+      showToast(`This delivery date is fully booked (${capacity.maximum} order maximum).`, "error");
+      return;
+    }
+    if (values.appointmentTime && values.appointmentDate) {
+      const appointmentDate = new Date(`${values.appointmentDate}T12:00:00`);
+      const appointmentDay = BOOKING_WEEKDAYS[appointmentDate.getDay()];
+      const daySchedule = latestAvailability?.weeklySchedule?.[appointmentDay];
+      const blocked = (latestAvailability?.unavailableDates || []).some((entry) =>
+        typeof entry === "string"
+          ? entry === values.appointmentDate
+          : entry?.date === values.appointmentDate
+      );
+      const [startTime, endTime] = values.appointmentTime.split("|");
+      const appointmentDuration = Number(
+        latestAvailability?.appointmentSettings?.durationMinutes || 30,
+      );
+      const startMinutes = timeToMinutes(startTime);
+      const endMinutes = timeToMinutes(endTime);
+      const openingMinutes = daySchedule ? timeToMinutes(daySchedule.startTime) : NaN;
+      if (!daySchedule?.enabled || blocked
+        || !Number.isFinite(startMinutes)
+        || endMinutes - startMinutes !== appointmentDuration
+        || startMinutes < openingMinutes
+        || (startMinutes - openingMinutes) % appointmentDuration !== 0
+        || endMinutes > timeToMinutes(daySchedule.endTime)
+        || (daySchedule.breakStart
+          && timeToMinutes(startTime) < timeToMinutes(daySchedule.breakEnd)
+          && timeToMinutes(endTime) > timeToMinutes(daySchedule.breakStart))) {
+        showToast("The selected appointment slot is no longer available.", "error");
+        return;
+      }
     }
   } catch (error) {
     console.error("Availability validation failed:", error);
@@ -1227,10 +1433,50 @@ async function submitBooking(event, user, tailor, profile) {
       values,
       photos: customerFabricPhotos,
     });
-    const batch = writeBatch(db);
-    batch.set(bookingRef, bookingData);
-    batch.set(trackingRef, trackingData);
-    batch.set(notificationRef, {
+    const appointmentValue = values.appointmentTime || "";
+    let appointmentRef = null;
+    let appointmentData = null;
+    let appointmentSlotRef = null;
+    let appointmentSlotData = null;
+    if (appointmentValue) {
+      const [startTime, endTime] = appointmentValue.split("|");
+      const slotId = appointmentSlotId(values.tailorId, values.appointmentDate, startTime);
+      appointmentRef = doc(collection(db, "tailorAppointments"));
+      appointmentSlotRef = doc(db, "tailorAppointmentSlots", slotId);
+      const appointmentId = appointmentRef.id;
+      appointmentData = {
+        appointmentId,
+        slotId,
+        tailorId: values.tailorId,
+        customerId: user.uid,
+        bookingId: bookingRef.id,
+        appointmentDate: values.appointmentDate,
+        startTime,
+        endTime,
+        status: "reserved",
+        createdAt: now,
+        updatedAt: now,
+      };
+      appointmentSlotData = {
+        slotId,
+        appointmentId,
+        tailorId: values.tailorId,
+        appointmentDate: values.appointmentDate,
+        startTime,
+        endTime,
+        status: "reserved",
+        updatedAt: now,
+      };
+      bookingData.appointment = {
+        appointmentId,
+        slotId,
+        appointmentDate: values.appointmentDate,
+        startTime,
+        endTime,
+        status: "reserved",
+      };
+    }
+    const notificationData = {
       userId: bookingData.tailorId,
       recipientId: bookingData.tailorId,
       customerId: bookingData.customerId,
@@ -1242,8 +1488,22 @@ async function submitBooking(event, user, tailor, profile) {
       read: false,
       createdAt: now,
       updatedAt: now,
+    };
+    await runTransaction(db, async (transaction) => {
+      if (appointmentSlotRef && appointmentSlotData) {
+        const existingSlot = await transaction.get(appointmentSlotRef);
+        if (existingSlot.exists() && existingSlot.data().status === "reserved") {
+          throw new Error("That appointment slot was just reserved. Please choose another time.");
+        }
+      }
+      transaction.set(bookingRef, bookingData);
+      transaction.set(trackingRef, trackingData);
+      transaction.set(notificationRef, notificationData);
+      if (appointmentRef && appointmentData && appointmentSlotRef && appointmentSlotData) {
+        transaction.set(appointmentRef, appointmentData);
+        transaction.set(appointmentSlotRef, appointmentSlotData);
+      }
     });
-    await batch.commit();
     bookingSaved = true;
 
     await Promise.all(

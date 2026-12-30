@@ -40,3 +40,96 @@
   .portal-page-card dl div { grid-template-columns:1fr;gap:2px; }
   .portal-page-chart-row { grid-template-columns:78px minmax(50px,1fr) 34px;gap:7px;font-size:.74rem; }
 }
+
+.availability-dashboard { display:grid;gap:18px; }
+.availability-dashboard .portal-page-card { min-width:0;padding:22px;background:var(--bg-card);border:1px solid var(--border-beige);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm); }
+.availability-dashboard .portal-page-card h2 { margin:4px 0 7px;color:var(--text-charcoal);font-family:var(--font-sans);font-size:1.12rem;line-height:1.3; }
+.availability-dashboard .portal-page-card p { color:var(--text-secondary);font-size:.88rem; }
+.availability-card-heading,.availability-section-heading { display:flex;justify-content:space-between;align-items:center;gap:16px; }
+.availability-card-heading { margin-bottom:18px; }
+.availability-card-heading p { margin:0; }
+.availability-today { display:grid;gap:2px;min-width:100px;padding:10px 14px;border:1px solid var(--border-beige);border-radius:var(--radius-md);background:var(--bg-ivory);text-align:center; }
+.availability-today span { color:var(--text-secondary);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em; }
+.availability-today strong { color:var(--primary-dark);font-size:.9rem; }
+.weekly-schedule-head,.weekly-schedule-row { display:grid;grid-template-columns:minmax(130px,.9fr) repeat(4,minmax(110px,1fr));align-items:center;gap:10px; }
+.weekly-schedule-head { padding:0 10px 8px;color:var(--text-secondary);font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em; }
+.weekly-schedule-row { padding:10px;border-top:1px solid var(--border-beige); }
+.weekly-schedule-row:nth-child(even) { background:rgba(244,244,233,.44); }
+.weekly-schedule-row label { min-width:0; }
+.weekly-schedule-row .day-toggle { display:flex;align-items:center;gap:9px;font-size:.9rem;font-weight:800; }
+.day-toggle input { width:17px!important;height:17px;min-height:0!important;margin:0;accent-color:var(--primary-dark); }
+.weekly-schedule-row .schedule-time-label { display:grid;gap:4px;color:var(--text-secondary);font-size:.68rem;font-weight:700; }
+.weekly-schedule-row input[type="time"] { width:100%;min-width:0;min-height:38px!important;padding:6px 8px!important;border:1px solid var(--border-beige);border-radius:var(--radius-sm);background:#fff;color:var(--text-charcoal);font-size:.8rem; }
+.availability-copy-row { display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border-beige); }
+.availability-copy-row label,.selected-date-panel label,.availability-setting-card label { display:grid;gap:5px;color:var(--text-charcoal);font-size:.78rem;font-weight:700; }
+.availability-copy-row select,.selected-date-panel input,.availability-setting-card input,.availability-setting-card select { min-height:40px;max-width:100%;padding:8px 10px;border:1px solid var(--border-beige);border-radius:var(--radius-sm);background:#fff;color:var(--text-charcoal); }
+.availability-two-column { display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.8fr);gap:18px;align-items:stretch; }
+.availability-date-heading { display:flex;align-items:center;gap:8px; }
+.availability-date-heading h3 { min-width:128px;margin:0;text-align:center;color:var(--text-charcoal);font-size:.88rem; }
+.availability-date-heading .icon-btn { width:36px;height:36px;color:var(--primary-dark); }
+.availability-section-heading h2 { margin:4px 0 0!important; }
+.availability-grid { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:18px; }
+.availability-weekday { padding:5px 0;text-align:center;color:var(--text-secondary);font-size:.69rem;font-weight:800; }
+.availability-day { position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:78px;padding:8px;border:1px solid var(--border-beige);border-radius:9px;background:#fff;color:var(--text-charcoal);text-align:left;cursor:pointer;transition:border-color var(--transition-fast),background var(--transition-fast),box-shadow var(--transition-fast); }
+.availability-day:hover { border-color:var(--primary);box-shadow:var(--shadow-sm); }
+.availability-day.is-outside { opacity:.42; }
+.availability-day.is-selected { border:2px solid var(--primary-dark);padding:7px;box-shadow:0 0 0 2px rgba(113,134,109,.12); }
+.availability-day.is-available { background:#eef4ed; }
+.availability-day.is-closed { background:#f3f3ef;border-color:#d7d9d1; }
+.availability-day.is-leave { background:#fbefec;border-color:#e7c8c0; }
+.availability-day.is-fully-booked { background:#fff4e5;border-color:#e6c48f; }
+.availability-day-number { font-size:.83rem;font-weight:800;line-height:1.2; }
+.availability-day-status { display:block;margin-top:6px;color:var(--text-secondary);font-size:.63rem;line-height:1.25;overflow-wrap:anywhere; }
+.availability-legend { display:flex;flex-wrap:wrap;gap:9px 15px;margin-top:14px;color:var(--text-secondary);font-size:.72rem; }
+.availability-legend span { display:inline-flex;align-items:center;gap:6px; }
+.legend-dot { width:9px;height:9px;border-radius:50%;background:#a9c2a8; }
+.legend-dot.closed { background:#b9bcb5; }
+.legend-dot.leave { background:#c67a68; }
+.legend-dot.booked { background:#d6a34f; }
+.legend-dot.appointment { background:#68886a; }
+.selected-date-panel { display:flex;flex-direction:column;align-items:stretch;gap:8px; }
+.selected-date-panel h2 { margin:0 0 3px!important; }
+.selected-date-panel #selectedDateDetails { padding:10px 12px;border-radius:var(--radius-md);background:var(--bg-ivory); }
+.selected-date-panel #selectedDateDetails p { display:flex;justify-content:space-between;gap:10px;margin:4px 0;font-size:.8rem; }
+.selected-date-panel #selectedDateDetails strong { color:var(--primary-dark);text-align:right; }
+.selected-date-panel #toggleDateButton { align-self:flex-start;margin-top:3px; }
+.availability-setting-card { display:flex;flex-direction:column;align-items:flex-start;gap:7px; }
+.availability-setting-card p { margin:0; }
+.availability-setting-card label { width:min(100%,360px);margin-top:7px; }
+.availability-setting-card .portal-page-note { margin-top:auto;padding:10px 12px;background:#f5f7f2;font-size:.76rem; }
+.availability-bookings-card .availability-section-heading { margin-bottom:8px; }
+.booking-overview-item { display:flex;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid var(--border-beige);font-size:.82rem; }
+.booking-overview-item:last-child { border-bottom:0; }
+.availability-toolbar { display:flex;justify-content:flex-end;position:sticky;bottom:10px;z-index:5; }
+.availability-toolbar .btn { min-width:150px;box-shadow:var(--shadow-md); }
+@media(max-width:1050px) {
+  .availability-two-column { grid-template-columns:minmax(0,1fr); }
+  .weekly-schedule-head { display:none; }
+  .weekly-schedule-row { grid-template-columns:minmax(125px,.7fr) repeat(2,minmax(0,1fr));padding:12px 10px; }
+  .weekly-schedule-row .day-toggle { grid-column:1/-1; }
+}
+@media(max-width:600px) {
+  .availability-dashboard { gap:13px; }
+  .availability-dashboard .portal-page-card { padding:15px; }
+  .availability-card-heading,.availability-section-heading { align-items:flex-start; }
+  .availability-card-heading { gap:8px; }
+  .availability-today { min-width:82px;padding:8px; }
+  .weekly-schedule-row { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+  .weekly-schedule-row .day-toggle { grid-column:1/-1;padding-bottom:3px; }
+  .weekly-schedule-row .schedule-time-label { font-size:.66rem; }
+  .availability-copy-row { align-items:stretch; }
+  .availability-copy-row label { flex:1 1 130px; }
+  .availability-copy-row .btn { width:100%; }
+  .availability-date-heading { gap:3px; }
+  .availability-date-heading h3 { min-width:0;flex:1;font-size:.82rem; }
+  .availability-grid { gap:3px;margin-top:12px; }
+  .availability-day { min-height:49px;padding:5px 4px;border-radius:7px;align-items:center; }
+  .availability-day.is-selected { padding:4px 3px; }
+  .availability-day-status { display:none; }
+  .availability-day-number { font-size:.76rem; }
+  .availability-legend { gap:8px 11px;font-size:.66rem; }
+  .selected-date-panel #selectedDateDetails p { display:block; }
+  .selected-date-panel #selectedDateDetails strong { display:block;text-align:left; }
+  .availability-toolbar { position:static; }
+  .availability-toolbar .btn { width:100%; }
+}

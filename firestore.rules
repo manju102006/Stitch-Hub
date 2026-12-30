@@ -1094,7 +1094,89 @@ service cloud.firestore {
         && s.measurements == profileData.measurements;
     }
 
-    function validBookingCreate(data) {
+    function validAvailabilityTime(value) {
+      return value is string
+        && value.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    function validAvailabilityDay(day) {
+      return day is map
+        && day.enabled is bool
+        && validAvailabilityTime(day.startTime)
+        && validAvailabilityTime(day.endTime)
+        && day.breakStart is string
+        && (day.breakStart == '' || validAvailabilityTime(day.breakStart))
+        && day.breakEnd is string
+        && (day.breakEnd == '' || validAvailabilityTime(day.breakEnd));
+    }
+
+    function validWeeklyAvailability(schedule) {
+      return schedule is map
+        && schedule.keys().hasOnly([
+          'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+          'Friday', 'Saturday', 'Sunday'
+        ])
+        && schedule.keys().hasAll([
+          'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+          'Friday', 'Saturday', 'Sunday'
+        ])
+        && validAvailabilityDay(schedule.Monday)
+        && validAvailabilityDay(schedule.Tuesday)
+        && validAvailabilityDay(schedule.Wednesday)
+        && validAvailabilityDay(schedule.Thursday)
+        && validAvailabilityDay(schedule.Friday)
+        && validAvailabilityDay(schedule.Saturday)
+        && validAvailabilityDay(schedule.Sunday);
+    }
+
+    function appointmentAfter(appointmentId) {
+      return getAfter(
+        /databases/$(database)/documents/tailorAppointments/$(appointmentId)
+      ).data;
+    }
+
+    function appointmentSlotAfter(slotId) {
+      return getAfter(
+        /databases/$(database)/documents/tailorAppointmentSlots/$(slotId)
+      ).data;
+    }
+
+    function validBookingAppointment(bookingId, data, appointment) {
+      let appointmentRecord = appointmentAfter(appointment.appointmentId);
+      let slot = appointmentSlotAfter(appointment.slotId);
+      return appointment is map
+        && appointment.keys().hasOnly([
+          'appointmentId', 'slotId', 'appointmentDate', 'startTime',
+          'endTime', 'status'
+        ])
+        && appointment.keys().hasAll([
+          'appointmentId', 'slotId', 'appointmentDate', 'startTime',
+          'endTime', 'status'
+        ])
+        && appointment.status == 'reserved'
+        && appointment.appointmentDate is string
+        && appointment.appointmentDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && validAvailabilityTime(appointment.startTime)
+        && validAvailabilityTime(appointment.endTime)
+        && appointmentRecord.customerId == data.customerId
+        && appointmentRecord.tailorId == data.tailorId
+        && appointmentRecord.bookingId == bookingId
+        && appointmentRecord.slotId == appointment.slotId
+        && appointmentRecord.status == 'reserved'
+        && slot.appointmentId == appointment.appointmentId
+        && slot.tailorId == data.tailorId
+        && slot.appointmentDate == appointment.appointmentDate
+        && slot.startTime == appointment.startTime
+        && slot.endTime == appointment.endTime
+        && slot.status == 'reserved';
+    }
+
+    function validInitialAppointment(bookingId, data) {
+      return !('appointment' in data)
+        || validBookingAppointment(bookingId, data, data.appointment);
+    }
+
+    function validBookingCreate(bookingId, data) {
       let keys = data.keys();
       return isOwner(data.customerId)
         && data.status == 'Booking Received'
@@ -1112,6 +1194,7 @@ service cloud.firestore {
         && matchesCustomerProfile(request.auth.uid, data.customerDetails)
         && validBookingMeasurementSnapshot(data)
         && validInitialFabricArrangement(data.fabricArrangement)
+        && validInitialAppointment(bookingId, data)
         && (!('selectedDesign' in data)
           || data.selectedDesign == null
           || validSelectedDesign(data.selectedDesign, data.tailorId));
@@ -1302,6 +1385,39 @@ service cloud.firestore {
           && resource.data.tailorId == request.auth.uid);
     }
 
+    function validTailorAvailability(data, tailorId) {
+      return data.tailorId == tailorId
+        && data.keys().hasOnly([
+          'tailorId', 'workingDays', 'startTime', 'endTime',
+          'unavailableDates', 'weeklySchedule', 'deliverySettings',
+          'appointmentSettings', 'createdAt', 'updatedAt'
+        ])
+        && data.workingDays is list
+        && data.workingDays.size() <= 7
+        && data.workingDays.hasOnly([
+          'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+          'Friday', 'Saturday', 'Sunday'
+        ])
+        && validAvailabilityTime(data.startTime)
+        && validAvailabilityTime(data.endTime)
+        && data.unavailableDates is list
+        && data.unavailableDates.size() <= 100
+        && (!('weeklySchedule' in data)
+          || validWeeklyAvailability(data.weeklySchedule))
+        && (!('deliverySettings' in data)
+          || (data.deliverySettings is map
+            && data.deliverySettings.keys().hasOnly(['maxOrdersPerDate'])
+            && data.deliverySettings.keys().hasAll(['maxOrdersPerDate'])
+            && data.deliverySettings.maxOrdersPerDate is number
+            && data.deliverySettings.maxOrdersPerDate >= 1
+            && data.deliverySettings.maxOrdersPerDate <= 100))
+        && (!('appointmentSettings' in data)
+          || (data.appointmentSettings is map
+            && data.appointmentSettings.keys().hasOnly(['durationMinutes'])
+            && data.appointmentSettings.keys().hasAll(['durationMinutes'])
+            && data.appointmentSettings.durationMinutes in [15, 30, 45, 60]));
+    }
+
     match /tailorAvailability/{tailorId} {
       allow read: if isAdmin()
         || (signedIn() && request.auth.uid == tailorId)
@@ -1309,45 +1425,134 @@ service cloud.firestore {
       allow create: if isAdmin()
         || (isApprovedTailor(tailorId)
           && request.auth.uid == tailorId
-          && request.resource.data.tailorId == tailorId
-          && request.resource.data.keys().hasOnly([
-            'tailorId', 'workingDays', 'startTime', 'endTime',
-            'unavailableDates', 'createdAt', 'updatedAt'
-          ])
-          && request.resource.data.workingDays is list
-          && request.resource.data.workingDays.size() <= 7
-          && request.resource.data.workingDays.hasOnly([
-            'Monday', 'Tuesday', 'Wednesday', 'Thursday',
-            'Friday', 'Saturday', 'Sunday'
-          ])
-          && request.resource.data.startTime is string
-          && request.resource.data.endTime is string
-          && request.resource.data.unavailableDates is list
-          && request.resource.data.unavailableDates.size() <= 100
+          && validTailorAvailability(request.resource.data, tailorId)
           && request.resource.data.updatedAt == request.time
           && request.resource.data.createdAt == request.time);
       allow update: if isAdmin()
         || (isApprovedTailor(tailorId)
           && request.auth.uid == tailorId
-          && request.resource.data.tailorId == tailorId
-          && request.resource.data.keys().hasOnly([
-            'tailorId', 'workingDays', 'startTime', 'endTime',
-            'unavailableDates', 'createdAt', 'updatedAt'
-          ])
-          && request.resource.data.workingDays is list
-          && request.resource.data.workingDays.size() <= 7
-          && request.resource.data.workingDays.hasOnly([
-            'Monday', 'Tuesday', 'Wednesday', 'Thursday',
-            'Friday', 'Saturday', 'Sunday'
-          ])
-          && request.resource.data.startTime is string
-          && request.resource.data.endTime is string
-          && request.resource.data.unavailableDates is list
-          && request.resource.data.unavailableDates.size() <= 100
+          && validTailorAvailability(request.resource.data, tailorId)
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time);
       allow delete: if isAdmin()
         || (isApprovedTailor(tailorId) && request.auth.uid == tailorId);
+    }
+
+    match /tailorAppointments/{appointmentId} {
+      allow read: if isAdmin()
+        || (signedIn() && request.auth.uid == resource.data.customerId)
+        || (isApprovedTailor(resource.data.tailorId)
+          && resource.data.tailorId == request.auth.uid);
+      allow create: if isActiveCustomer(request.auth.uid)
+        && isActiveApprovedTailor(request.resource.data.tailorId)
+        && request.resource.data.appointmentId == appointmentId
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.bookingId is string
+        && request.resource.data.slotId is string
+        && request.resource.data.appointmentDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && validAvailabilityTime(request.resource.data.startTime)
+        && validAvailabilityTime(request.resource.data.endTime)
+        && request.resource.data.endTime > request.resource.data.startTime
+        && request.resource.data.status == 'reserved'
+        && request.resource.data.keys().hasOnly([
+          'appointmentId', 'slotId', 'tailorId', 'customerId',
+          'bookingId', 'appointmentDate', 'startTime', 'endTime', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'appointmentId', 'slotId', 'tailorId', 'customerId',
+          'bookingId', 'appointmentDate', 'startTime', 'endTime', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.slotId == request.resource.data.tailorId
+          + '_' + request.resource.data.appointmentDate
+          + '_' + request.resource.data.startTime
+        && getAfter(
+          /databases/$(database)/documents/bookings/$(request.resource.data.bookingId)
+        ).data.customerId == request.auth.uid
+        && getAfter(
+          /databases/$(database)/documents/bookings/$(request.resource.data.bookingId)
+        ).data.tailorId == request.resource.data.tailorId
+        && getAfter(
+          /databases/$(database)/documents/bookings/$(request.resource.data.bookingId)
+        ).data.appointment.appointmentId == appointmentId
+        && appointmentSlotAfter(request.resource.data.slotId).appointmentId == appointmentId
+        && appointmentSlotAfter(request.resource.data.slotId).status == 'reserved'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin()
+        || (signedIn()
+          && request.auth.uid == resource.data.customerId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && request.resource.data.status == 'cancelled'
+          && appointmentSlotAfter(resource.data.slotId).status == 'available'
+          && request.resource.data.updatedAt == request.time)
+        || (isApprovedTailor(resource.data.tailorId)
+          && resource.data.tailorId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && request.resource.data.status in ['cancelled', 'completed']
+          && (request.resource.data.status == 'completed'
+            || appointmentSlotAfter(resource.data.slotId).status == 'available')
+          && request.resource.data.updatedAt == request.time);
+      allow delete: if isAdmin();
+    }
+
+    match /tailorAppointmentSlots/{slotId} {
+      allow read: if isAdmin()
+        || isActiveCustomer(request.auth.uid)
+        || (isApprovedTailor(resource.data.tailorId)
+          && resource.data.tailorId == request.auth.uid);
+      allow create: if isActiveCustomer(request.auth.uid)
+        && request.resource.data.slotId == slotId
+        && request.resource.data.status == 'reserved'
+        && request.resource.data.keys().hasOnly([
+          'slotId', 'appointmentId', 'tailorId', 'appointmentDate',
+          'startTime', 'endTime', 'status', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'slotId', 'appointmentId', 'tailorId', 'appointmentDate',
+          'startTime', 'endTime', 'status', 'updatedAt'
+        ])
+        && request.resource.data.slotId == request.resource.data.tailorId
+          + '_' + request.resource.data.appointmentDate
+          + '_' + request.resource.data.startTime
+        && request.resource.data.appointmentDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && validAvailabilityTime(request.resource.data.startTime)
+        && validAvailabilityTime(request.resource.data.endTime)
+        && request.resource.data.endTime > request.resource.data.startTime
+        && appointmentAfter(request.resource.data.appointmentId).customerId == request.auth.uid
+        && appointmentAfter(request.resource.data.appointmentId).slotId == slotId
+        && appointmentAfter(request.resource.data.appointmentId).status == 'reserved'
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin()
+        || (isActiveCustomer(request.auth.uid)
+          && resource.data.status == 'available'
+          && request.resource.data.status == 'reserved'
+          && request.resource.data.slotId == resource.data.slotId
+          && request.resource.data.keys().hasOnly([
+            'slotId', 'appointmentId', 'tailorId', 'appointmentDate',
+            'startTime', 'endTime', 'status', 'updatedAt'
+          ])
+          && request.resource.data.slotId == request.resource.data.tailorId
+            + '_' + request.resource.data.appointmentDate
+            + '_' + request.resource.data.startTime
+          && appointmentAfter(request.resource.data.appointmentId).customerId == request.auth.uid
+          && appointmentAfter(request.resource.data.appointmentId).slotId == slotId
+          && appointmentAfter(request.resource.data.appointmentId).status == 'reserved'
+          && request.resource.data.updatedAt == request.time)
+        || ((isActiveCustomer(request.auth.uid)
+            && request.auth.uid == get(
+              /databases/$(database)/documents/tailorAppointments/$(resource.data.appointmentId)
+            ).data.customerId)
+          || (isApprovedTailor(resource.data.tailorId)
+            && request.auth.uid == resource.data.tailorId))
+          && resource.data.status == 'reserved'
+          && request.resource.data.status == 'available'
+          && request.resource.data.slotId == resource.data.slotId
+          && request.resource.data.appointmentId == resource.data.appointmentId
+          && appointmentAfter(resource.data.appointmentId).status == 'cancelled'
+          && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
     }
 
     match /savedTailors/{savedTailorId} {
@@ -1523,7 +1728,7 @@ service cloud.firestore {
       allow read: if isOwner(resource.data.customerId)
         || (signedIn() && resource.data.tailorId == request.auth.uid)
         || isAdmin();
-      allow create: if validBookingCreate(request.resource.data);
+      allow create: if validBookingCreate(bookingId, request.resource.data);
       allow update: if (isAdmin()
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(protectedBookingPaymentFields())
           && doesNotClientMarkBookingDelivered())

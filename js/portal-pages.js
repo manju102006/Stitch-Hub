@@ -24,6 +24,7 @@ import {
   respondToQuotation,
   stages,
   tailorPaymentDetails,
+  updateBookingAndReleaseAppointment,
 } from "./booking-portals.js";
 import { latestTailorPaymentAttempt } from "./tailor-payment-details.mjs";
 import { payQuotationAdvance } from "./payment-checkout.js";
@@ -242,10 +243,7 @@ async function loadCustomerBookings(uid) {
     const button = event.target.closest("[data-cancel-booking]");
     if (!button || !window.confirm("Cancel this booking request?")) return;
     try {
-      await updateDoc(doc(db, "bookings", button.dataset.cancelBooking), {
-        status: "Cancelled",
-        updatedAt: serverTimestamp(),
-      });
+      await updateBookingAndReleaseAppointment(button.dataset.cancelBooking, "Cancelled");
       button.closest(".portal-page-card")?.remove();
       showToast("Booking cancelled.", "success");
     } catch (error) {
@@ -934,37 +932,311 @@ async function loadTailorAvailability(uid) {
   const ref = doc(db, "tailorAvailability", uid);
   const snapshot = await getDoc(ref);
   const saved = snapshot.exists() ? snapshot.data() : {};
-  const days = new Set(saved.workingDays || []);
-  content().innerHTML = `<form class="portal-page-form" id="availabilityForm"><h2>Weekly working hours</h2><div class="portal-page-days">${weekdays.map((day) => `<label><span><input type="checkbox" name="workingDays" value="${day}" ${days.has(day) ? "checked" : ""}> ${day}</span></label>`).join("")}</div><div class="form-grid"><label>Start time<input type="time" name="startTime" value="${escapeHtml(saved.startTime || "09:00")}" required></label><label>End time<input type="time" name="endTime" value="${escapeHtml(saved.endTime || "17:00")}" required></label></div><label>
-  Holidays / Personal Leave Dates
+  const weekly = saved.weeklySchedule && typeof saved.weeklySchedule === "object"
+    ? saved.weeklySchedule
+    : {};
+  const schedule = {};
+  weekdays.forEach((day) => {
+    const legacyEnabled = Array.isArray(saved.workingDays) ? saved.workingDays.includes(day) : false;
+    const legacyStart = saved.startTime || "09:00";
+    const legacyEnd = saved.endTime || "17:00";
+    const daySaved = weekly[day] && typeof weekly[day] === "object" ? weekly[day] : {};
+    schedule[day] = {
+      enabled: typeof daySaved.enabled === "boolean" ? daySaved.enabled : legacyEnabled,
+      startTime: daySaved.startTime || (legacyEnabled ? legacyStart : "09:00"),
+      endTime: daySaved.endTime || (legacyEnabled ? legacyEnd : "17:00"),
+      breakStart: daySaved.breakStart || "",
+      breakEnd: daySaved.breakEnd || "",
+    };
+  });
+  if (!Object.keys(weekly).length && snapshot.exists() && !saved.workingDays) {
+    weekdays.forEach((day) => { schedule[day].enabled = false; });
+  }
 
-  <textarea
-    name="unavailableDates"
-    rows="4"
-    placeholder="2026-12-30&#10;2026-12-31&#10;2027-01-01"
-  >${escapeHtml((saved.unavailableDates || []).join("\n"))}</textarea>
+  const deliverySettings = saved.deliverySettings && typeof saved.deliverySettings === "object"
+    ? saved.deliverySettings
+    : {};
+  const appointmentSettings = saved.appointmentSettings && typeof saved.appointmentSettings === "object"
+    ? saved.appointmentSettings
+    : {};
+  let calendarDate = new Date();
+  calendarDate.setHours(12, 0, 0, 0);
+  let selectedDate = calendarDate;
+  let unavailableEntries = {};
+  (Array.isArray(saved.unavailableDates) ? saved.unavailableDates : []).forEach((entry) => {
+    if (typeof entry === "string") unavailableEntries[entry] = { reason: "Unavailable" };
+    else if (entry && typeof entry.date === "string") unavailableEntries[entry.date] = entry;
+  });
 
-  <small>
-    Enter one unavailable date per line using YYYY-MM-DD.
-  </small>
-</label><button class="btn btn-primary" type="submit">Save availability</button></form><p class="portal-page-note">This schedule is saved for your profile. Customers should confirm a delivery date with you before a booking is accepted.</p>`;
-  content().querySelector("#availabilityForm").addEventListener("submit", async (event) => {
+  const [bookingSnapshot, appointmentSnapshot] = await Promise.all([
+    getDocs(query(collection(db, "bookings"), where("tailorId", "==", uid))),
+    getDocs(query(collection(db, "tailorAppointments"), where("tailorId", "==", uid))),
+  ]);
+  const bookings = bookingSnapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }));
+  const appointments = appointmentSnapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }));
+
+  const localDateValue = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+  const parseLocalDate = (value) => new Date(`${value}T12:00:00`);
+  const minutes = (time) => {
+    const [hours, mins] = time.split(":").map(Number);
+    return hours * 60 + mins;
+  };
+  const activeBookingStatuses = new Set(["Completed", "Delivered", "Cancelled", "Rejected"]);
+  const isActiveBooking = (booking) => !activeBookingStatuses.has(booking.status);
+  const countDeliveryBookings = (dateValue) => bookings.filter((booking) =>
+    (booking.expectedDeliveryDate === dateValue || booking.deliveryDate === dateValue)
+    && isActiveBooking(booking)
+  ).length;
+  const readSchedule = () => Object.fromEntries(weekdays.map((day) => [
+    day,
+    {
+      enabled: form.elements[`enabled_${day}`].checked,
+      startTime: form.elements[`${day}_start`].value,
+      endTime: form.elements[`${day}_end`].value,
+      breakStart: form.elements[`${day}_breakStart`].value,
+      breakEnd: form.elements[`${day}_breakEnd`].value,
+    },
+  ]));
+
+  content().innerHTML = `
+    <form id="availabilityForm" class="smart-calendar availability-dashboard">
+      <article class="portal-page-card availability-schedule-card">
+        <div class="availability-card-heading">
+          <div><span class="eyebrow">Weekly working schedule</span><h2>Set hours by weekday</h2><p>Choose working days, opening and closing times, and optional breaks.</p></div>
+          <span class="availability-today"><span>Today</span><strong>${escapeHtml(new Date().toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" }))}</strong></span>
+        </div>
+        <div class="weekly-schedule-head" aria-hidden="true"><span>Day</span><span>Opening</span><span>Closing</span><span>Break starts</span><span>Break ends</span></div>
+        <div>${weekdays.map((day) => `
+          <div class="weekly-schedule-row">
+            <label class="day-toggle"><input type="checkbox" name="enabled_${day}" ${schedule[day].enabled ? "checked" : ""}><span>${day}</span></label>
+            <label class="schedule-time-label"><span>Opening</span><input type="time" name="${day}_start" value="${escapeHtml(schedule[day].startTime)}"></label>
+            <label class="schedule-time-label"><span>Closing</span><input type="time" name="${day}_end" value="${escapeHtml(schedule[day].endTime)}"></label>
+            <label class="schedule-time-label"><span>Break starts</span><input type="time" name="${day}_breakStart" value="${escapeHtml(schedule[day].breakStart)}"></label>
+            <label class="schedule-time-label"><span>Break ends</span><input type="time" name="${day}_breakEnd" value="${escapeHtml(schedule[day].breakEnd)}"></label>
+          </div>`).join("")}</div>
+        <div class="availability-copy-row"><label>Copy hours from
+          <select id="copyScheduleSource">${weekdays.map((day) => `<option>${day}</option>`).join("")}</select>
+        </label><label>Copy to
+          <select id="copyScheduleTarget">${weekdays.map((day) => `<option>${day}</option>`).join("")}</select>
+        </label><button class="btn btn-secondary" id="copyScheduleButton" type="button">Copy schedule</button></div>
+      </article>
+
+      <div class="availability-two-column">
+        <article class="portal-page-card availability-calendar-card">
+          <div class="availability-section-heading"><div><span class="eyebrow">Monthly overview</span><h2>Availability calendar</h2></div>
+          <div class="availability-date-heading">
+            <button class="icon-btn" id="calendarPrev" type="button" aria-label="Previous month">‹</button>
+            <h3 id="calendarMonth"></h3>
+            <button class="icon-btn" id="calendarNext" type="button" aria-label="Next month">›</button>
+          </div></div>
+          <div id="monthlyCalendar"></div>
+          <div class="availability-legend">
+            <span><i class="legend-dot"></i>Available</span><span><i class="legend-dot closed"></i>Weekly closed</span>
+            <span><i class="legend-dot leave"></i>Holiday / leave</span><span><i class="legend-dot booked"></i>Fully booked</span>
+            <span><i class="legend-dot appointment"></i>Appointments</span>
+          </div>
+        </article>
+        <article class="portal-page-card selected-date-panel">
+          <span class="eyebrow">Selected date</span><h2 id="selectedDateHeading"></h2>
+          <div id="selectedDateDetails"></div>
+          <label>Leave reason<input id="leaveReason" maxlength="120" value="${escapeHtml(unavailableEntries[localDateValue(selectedDate)]?.reason || "")}" placeholder="Holiday, travel, medical leave..."></label>
+          <button class="btn btn-secondary" id="toggleDateButton" type="button">Block date</button>
+        </article>
+      </div>
+
+      <div class="availability-two-column">
+        <article class="portal-page-card availability-setting-card">
+          <span class="eyebrow">Order workload</span><h2>Delivery availability</h2>
+          <p>Limit how many active orders can share a delivery date.</p>
+          <label>Maximum new orders per delivery date
+            <input type="number" id="maxDeliveryOrders" min="1" max="100" value="${escapeHtml(String(deliverySettings.maxOrdersPerDate ?? 5))}">
+          </label>
+          <p class="portal-page-note">Delivery dates and capacity are independent of visits.</p>
+        </article>
+        <article class="portal-page-card availability-setting-card">
+          <span class="eyebrow">Boutique visits</span><h2>Appointment availability</h2>
+          <p>Offer visit times based on the weekday hours and breaks above.</p>
+          <label>Appointment duration
+            <select id="appointmentDuration">${[15,30,45,60].map((value) => `<option value="${value}" ${Number(appointmentSettings.durationMinutes || 30) === value ? "selected" : ""}>${value} minutes</option>`).join("")}</select>
+          </label>
+        </article>
+      </div>
+
+      <article class="portal-page-card availability-bookings-card">
+        <div class="availability-section-heading"><div><span class="eyebrow">Daily workload</span><h2>Existing booking overview</h2></div></div>
+        <div id="bookingOverview"></div>
+      </article>
+      <div class="availability-toolbar"><button class="btn btn-primary" type="submit">Save Changes</button></div>
+    </form>`;
+
+  const form = content().querySelector("#availabilityForm");
+  const renderCalendar = () => {
+    const currentSchedule = readSchedule();
+    const year = calendarDate.getFullYear();
+    const month = calendarDate.getMonth();
+    content().querySelector("#calendarMonth").textContent = calendarDate.toLocaleDateString(undefined, { month:"long", year:"numeric" });
+    const first = new Date(year, month, 1, 12);
+    const gridStart = new Date(first);
+    gridStart.setDate(1 - first.getDay());
+    let html = `<div class="availability-grid">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((day) => `<div class="availability-weekday">${day}</div>`).join("")}`;
+    for (let index = 0; index < 42; index++) {
+      const date = new Date(gridStart);
+      date.setDate(gridStart.getDate() + index);
+      const dateValue = localDateValue(date);
+      const dayName = weekdays[(date.getDay() + 6) % 7];
+      const isLeave = Boolean(unavailableEntries[dateValue]);
+      const isClosed = !currentSchedule[dayName]?.enabled;
+      const blocked = isLeave || isClosed;
+      const deliveryCount = countDeliveryBookings(dateValue);
+      const maxOrders = Number(form.elements.maxDeliveryOrders?.value || deliverySettings.maxOrdersPerDate || 5);
+      const remaining = Math.max(0, maxOrders - deliveryCount);
+      const appointmentCount = appointments.filter((entry) =>
+        entry.appointmentDate === dateValue && String(entry.status).toLowerCase() === "reserved"
+      ).length;
+      let status = isLeave ? "Holiday / leave" : isClosed ? "Closed" : remaining === 0 ? "Fully booked" : remaining < maxOrders ? `${remaining} delivery slots left` : "Available";
+      if (!blocked && appointmentCount) status += ` · ${appointmentCount} appt`;
+      const statusClass = isLeave ? "is-leave" : isClosed ? "is-closed" : remaining === 0 ? "is-fully-booked" : "is-available";
+      html += `<button type="button" class="availability-day ${date.getMonth() !== month ? "is-outside" : ""} ${dateValue === localDateValue(selectedDate) ? "is-selected" : ""} ${statusClass}" data-calendar-date="${dateValue}" aria-label="${dateValue}: ${escapeHtml(status)}"><span class="availability-day-number">${date.getDate()}</span><span class="availability-day-status">${escapeHtml(status)}</span></button>`;
+    }
+    html += "</div>";
+    content().querySelector("#monthlyCalendar").innerHTML = html;
+  };
+  const renderSelectedDate = () => {
+    const currentSchedule = readSchedule();
+    const dateValue = localDateValue(selectedDate);
+    const dayName = weekdays[(selectedDate.getDay() + 6) % 7];
+    content().querySelector("#selectedDateHeading").textContent = selectedDate.toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+    const count = countDeliveryBookings(dateValue);
+    const maxOrders = Number(form.elements.maxDeliveryOrders?.value || deliverySettings.maxOrdersPerDate || 5);
+    const dateAppointments = appointments.filter((entry) =>
+      entry.appointmentDate === dateValue && String(entry.status).toLowerCase() === "reserved"
+    );
+    const dateBookings = bookings.filter((booking) => (booking.expectedDeliveryDate === dateValue || booking.deliveryDate === dateValue) && isActiveBooking(booking));
+    content().querySelector("#selectedDateDetails").innerHTML = `
+      <p>Delivery capacity: <strong>${Math.max(0, maxOrders - count)} remaining</strong> (${count}/${maxOrders})</p>
+      <p>Appointments: <strong>${dateAppointments.length} reserved</strong></p>
+      <p>Bookings on this date: <strong>${dateBookings.length}</strong></p>`;
+    const blocked = Boolean(unavailableEntries[dateValue]) || !currentSchedule[dayName]?.enabled;
+    content().querySelector("#toggleDateButton").textContent = unavailableEntries[dateValue] ? "Unblock date" : blocked && !currentSchedule[dayName]?.enabled ? "Add leave for date" : "Block date";
+    content().querySelector("#leaveReason").value = unavailableEntries[dateValue]?.reason || "";
+  };
+  const renderBookings = () => {
+    const dateValue = localDateValue(selectedDate);
+    const rows = bookings.filter((booking) => (booking.expectedDeliveryDate === dateValue || booking.deliveryDate === dateValue));
+    content().querySelector("#bookingOverview").innerHTML = rows.length
+      ? rows.map((booking) => `<div class="booking-overview-item"><span>${escapeHtml(booking.dressType || "Booking")} · ${escapeHtml(booking.customerDetails?.fullName || "Customer")}</span><strong>${escapeHtml(booking.status || "Active")}</strong></div>`).join("")
+      : `<p class="portal-page-empty">No bookings on ${escapeHtml(dateValue)}.</p>`;
+  };
+  renderCalendar();
+  renderSelectedDate();
+  renderBookings();
+
+  content().querySelector("#copyScheduleButton").addEventListener("click", () => {
+    const source = content().querySelector("#copyScheduleSource").value;
+    const target = content().querySelector("#copyScheduleTarget").value;
+    ["start","end","breakStart","breakEnd"].forEach((field) => {
+      const sourceName = `${source}_${field}`;
+      const targetName = `${target}_${field}`;
+      form.elements[targetName].value = form.elements[sourceName].value;
+    });
+    form.elements[`enabled_${target}`].checked = form.elements[`enabled_${source}`].checked;
+    renderCalendar();
+    renderSelectedDate();
+    showToast(`Copied ${source} hours to ${target}.`, "success");
+  });
+  content().querySelector("#calendarPrev").addEventListener("click", () => { calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1, 12); renderCalendar(); });
+  content().querySelector("#calendarNext").addEventListener("click", () => { calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1, 12); renderCalendar(); });
+  content().querySelector("#monthlyCalendar").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-calendar-date]");
+    if (!button) return;
+    selectedDate = parseLocalDate(button.dataset.calendarDate);
+    if (selectedDate.getMonth() !== calendarDate.getMonth()
+      || selectedDate.getFullYear() !== calendarDate.getFullYear()) {
+      calendarDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1, 12);
+    }
+    renderCalendar();
+    renderSelectedDate();
+    renderBookings();
+  });
+  content().querySelector("#toggleDateButton").addEventListener("click", () => {
+    const dateValue = localDateValue(selectedDate);
+    if (unavailableEntries[dateValue]) {
+      if (!window.confirm(`Unblock ${dateValue}?`)) return;
+      delete unavailableEntries[dateValue];
+      showToast("Date unblocked.", "success");
+    } else {
+      if (!window.confirm(`Block ${dateValue}?`)) return;
+      unavailableEntries[dateValue] = { date: dateValue, reason: content().querySelector("#leaveReason").value.trim() || "Unavailable", type:"leave" };
+      showToast("Date blocked.", "success");
+    }
+    renderCalendar();
+    renderSelectedDate();
+  });
+  content().querySelector("#leaveReason").addEventListener("input", (event) => {
+    const dateValue = localDateValue(selectedDate);
+    if (unavailableEntries[dateValue]) {
+      unavailableEntries[dateValue].reason = event.target.value.trim().slice(0, 120);
+    }
+  });
+  form.elements.maxDeliveryOrders.addEventListener("input", () => { renderCalendar(); renderSelectedDate(); });
+  form.addEventListener("input", (event) => {
+    if (event.target.matches('input[type="time"], input[type="checkbox"]')) {
+      renderCalendar();
+      renderSelectedDate();
+    }
+  });
+  form.addEventListener("change", (event) => {
+    if (event.target.matches('input[type="time"], input[type="checkbox"]')) {
+      renderCalendar();
+      renderSelectedDate();
+    }
+  });
+
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const form = event.currentTarget;
     const button = form.querySelector("[type=submit]");
-    const workingDays = [...form.querySelectorAll("[name=workingDays]:checked")].map((input) => input.value);
-    const unavailableDates = form.elements.unavailableDates.value.split(/[,\s]+/).map((value) => value.trim()).filter(Boolean);
-    if (!workingDays.length) return showToast("Select at least one working day.", "error");
-    if (form.elements.startTime.value >= form.elements.endTime.value) return showToast("End time must be after start time.", "error");
-    if (unavailableDates.some((date) => !/^\d{4}-\d{2}-\d{2}$/.test(date))) return showToast("Unavailable dates must use YYYY-MM-DD.", "error");
+    const weeklySchedule = {};
+    const workingDays = [];
+    for (const day of weekdays) {
+      const enabled = form.elements[`enabled_${day}`].checked;
+      const startTime = form.elements[`${day}_start`].value;
+      const endTime = form.elements[`${day}_end`].value;
+      const breakStart = form.elements[`${day}_breakStart`].value;
+      const breakEnd = form.elements[`${day}_breakEnd`].value;
+      if (enabled) {
+        if (!startTime || !endTime || minutes(endTime) <= minutes(startTime)) return showToast(`${day}: closing time must be after opening time.`, "error");
+        if (Boolean(breakStart) !== Boolean(breakEnd)) return showToast(`${day}: enter both break times or leave both blank.`, "error");
+        if (breakStart && minutes(breakEnd) <= minutes(breakStart)) return showToast(`${day}: break end must be after break start.`, "error");
+        if (breakStart && (minutes(breakStart) < minutes(startTime) || minutes(breakEnd) > minutes(endTime))) return showToast(`${day}: break must fall within working hours.`, "error");
+        workingDays.push(day);
+      }
+      weeklySchedule[day] = { enabled, startTime, endTime, breakStart, breakEnd };
+    }
+    const maxOrders = Number(form.elements.maxDeliveryOrders.value);
+    const durationMinutes = Number(form.elements.appointmentDuration.value);
+    if (!Number.isInteger(maxOrders) || maxOrders < 1 || maxOrders > 100) return showToast("Maximum delivery orders must be between 1 and 100.", "error");
+    if (![15, 30, 45, 60].includes(durationMinutes)) return showToast("Choose a valid appointment duration.", "error");
+    const unavailableDates = Object.entries(unavailableEntries).map(([date, entry]) => ({
+      date,
+      reason: String(entry.reason || "Unavailable").slice(0,120),
+      type: entry.type || "leave",
+    }));
     setButtonLoading(button, true, "Saving");
     try {
       await setDoc(ref, {
         tailorId: uid,
         workingDays,
-        startTime: form.elements.startTime.value,
-        endTime: form.elements.endTime.value,
+        startTime: weeklySchedule.Monday?.enabled ? weeklySchedule.Monday.startTime : (saved.startTime || "09:00"),
+        endTime: weeklySchedule.Monday?.enabled ? weeklySchedule.Monday.endTime : (saved.endTime || "17:00"),
         unavailableDates,
+        weeklySchedule,
+        deliverySettings: { maxOrdersPerDate: maxOrders },
+        appointmentSettings: { durationMinutes },
         updatedAt: serverTimestamp(),
         ...(snapshot.exists() ? {} : { createdAt: serverTimestamp() }),
       }, { merge: true });

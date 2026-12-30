@@ -11,6 +11,7 @@
     "test:admin-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore \"node test/admin-approval-rules.test.js\"",
     "test:notifications-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore,functions \"node test/notifications-workflow.test.js\"",
     "test:delivery-scheduler-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore,functions \"node test/delivery-scheduler.test.js\"",
+    "test:availability-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore,functions \"node test/get-tailor-delivery-capacity.test.js\"",
     "test:fabric-tracking-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore,storage \"node test/fabric-tracking-rules.test.js\"",
     "test:quotation-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only auth,firestore,functions \"node test/quotation-workflow.test.js\"",
     "test:webhook-emulator": "firebase emulators:exec --config ../firebase.json --project demo-stitchhub --only firestore,functions \"node test/razorpay-webhook.test.js\"",
