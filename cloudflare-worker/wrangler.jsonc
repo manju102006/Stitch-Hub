@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stitchhub-ai-assistant",
+  "main": "./index.js",
+  "compatibility_date": "2026-12-30",
+  "ai": {
+    "binding": "AI"
+  },
+  "workers_dev": true
+}

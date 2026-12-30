@@ -1,16 +1,33 @@
 import { app, auth } from "./firebase-config.js";
 import { roleAssistantConfigs } from "./role-assistant-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {
-  getFunctions,
-  httpsCallable,
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 
+const assistantEndpoint = "https://stitchhub-ai-assistant.manjumanikandan010.workers.dev/chat";
+const maxConversationMessages = 40;
+const maxHistoryMessages = 12;
 let activeAssistantCleanup = null;
+
+console.info("[StitchHub assistant] module loaded", { endpoint: assistantEndpoint });
 
 export function initRoleAssistant(role, uid) {
   const config = roleAssistantConfigs[role];
-  if (!config || !app || !auth || !uid || auth.currentUser?.uid !== uid) return;
+  const initChecks = {
+    role,
+    hasConfig: Boolean(config),
+    hasApp: Boolean(app),
+    hasAuth: Boolean(auth),
+    hasUid: Boolean(uid),
+    authenticatedUidMatches: Boolean(auth?.currentUser && auth.currentUser.uid === uid),
+  };
+  console.info("[StitchHub assistant] initRoleAssistant entry", initChecks);
+  console.info("[StitchHub assistant] initialization authentication validation", {
+    authUserReady: Boolean(auth?.currentUser),
+    authenticatedUidMatches: initChecks.authenticatedUidMatches,
+  });
+  if (!config || !app || !auth || !uid || !initChecks.authenticatedUidMatches) {
+    console.info("[StitchHub assistant] initialization skipped", initChecks);
+    return;
+  }
 
   activeAssistantCleanup?.();
   ensureAssistantStylesheet();
@@ -71,11 +88,7 @@ export function initRoleAssistant(role, uid) {
   const form = root.querySelector(".role-assistant-composer");
   const input = form.elements.message;
   const clearButton = root.querySelector("[data-clear-chat]");
-  const assistant = httpsCallable(getFunctions(app, "us-central1"), "roleAssistant", {
-    timeout: 60000,
-  });
   let messages = [];
-  let historyLoaded = false;
   let pending = false;
   let stopped = false;
   let unsubscribeAuth = () => {};
@@ -89,6 +102,8 @@ export function initRoleAssistant(role, uid) {
     }
     messagesElement.scrollTop = messagesElement.scrollHeight;
   };
+
+  renderMessages();
 
   const addNotice = (message, isError = false) => {
     const notice = document.createElement("p");
@@ -117,27 +132,11 @@ export function initRoleAssistant(role, uid) {
     if (value) messagesElement.scrollTop = messagesElement.scrollHeight;
   };
 
-  const loadHistory = async () => {
-    if (historyLoaded || stopped) return;
-    const result = await assistant({ action: "history" });
-    if (result.data?.role !== role) {
-      throw new Error("Your portal role changed. Refresh this page to continue.");
-    }
-    messages = Array.isArray(result.data.messages) ? result.data.messages : [];
-    historyLoaded = true;
-    renderMessages();
-  };
-
-  const openChat = async () => {
+  const openChat = () => {
     panel.hidden = false;
     launcher.hidden = true;
     launcher.setAttribute("aria-expanded", "true");
     input.focus();
-    try {
-      await loadHistory();
-    } catch (error) {
-      addNotice(error.message || "Chat history could not be loaded.", true);
-    }
   };
 
   const closeChat = () => {
@@ -149,34 +148,41 @@ export function initRoleAssistant(role, uid) {
 
   const sendMessage = async (value) => {
     const message = String(value || "").trim();
+    console.info("[StitchHub assistant] sendMessage entry", {
+      hasMessage: Boolean(message),
+      messageLength: message.length,
+      pending,
+      stopped,
+    });
     if (!message || pending || stopped) return;
-    if (auth.currentUser?.uid !== uid) {
+    const authenticatedUidMatches = auth.currentUser?.uid === uid;
+    console.info("[StitchHub assistant] send authentication validation", {
+      authUserReady: Boolean(auth.currentUser),
+      authenticatedUidMatches,
+    });
+    if (!authenticatedUidMatches) {
       addNotice("Your session has ended. Sign in again to continue.", true);
       return;
     }
-    try {
-      await loadHistory();
-    } catch (error) {
-      addNotice(error.message || "Chat history could not be loaded.", true);
-      return;
-    }
 
+    const history = messages
+      .slice(-maxHistoryMessages)
+      .map(({ role: messageRole, content }) => ({ role: messageRole, content }));
     messages = [...messages, {
       role: "user",
       content: message,
       createdAt: new Date().toISOString(),
-    }].slice(-40);
+    }].slice(-maxConversationMessages);
     renderMessages();
     input.value = "";
     setPending(true);
     try {
-      const result = await assistant({ action: "send", message });
-      if (result.data?.role !== role || typeof result.data?.reply !== "string") {
-        throw new Error("The assistant returned an unexpected response. Please try again.");
-      }
-      messages = Array.isArray(result.data.messages)
-        ? result.data.messages
-        : [...messages, { role: "assistant", content: result.data.reply }];
+      const reply = await requestAssistant(role, message, history);
+      messages = [...messages, {
+        role: "assistant",
+        content: reply,
+        createdAt: new Date().toISOString(),
+      }].slice(-maxConversationMessages);
       renderMessages();
     } catch (error) {
       addNotice(error.message || "The assistant could not respond. Please try again.", true);
@@ -187,6 +193,10 @@ export function initRoleAssistant(role, uid) {
   };
 
   const submitMessage = (event) => {
+    console.info("[StitchHub assistant] form submit handler", {
+      hasMessage: Boolean(input.value.trim()),
+      messageLength: input.value.trim().length,
+    });
     event.preventDefault();
     void sendMessage(input.value);
   };
@@ -194,18 +204,10 @@ export function initRoleAssistant(role, uid) {
   const clearHistory = async () => {
     if (pending || stopped) return;
     clearButton.disabled = true;
-    try {
-      const result = await assistant({ action: "clear" });
-      if (result.data?.role !== role) throw new Error("Your portal role changed. Refresh this page.");
-      messages = [];
-      historyLoaded = true;
-      renderMessages();
-      addNotice("Your chat history has been cleared.");
-    } catch (error) {
-      addNotice(error.message || "Chat history could not be cleared.", true);
-    } finally {
-      clearButton.disabled = false;
-    }
+    messages = [];
+    renderMessages();
+    addNotice("Your chat history has been cleared.");
+    clearButton.disabled = false;
   };
 
   const onRootClick = (event) => {
@@ -259,4 +261,64 @@ function ensureAssistantStylesheet() {
   stylesheet.rel = "stylesheet";
   stylesheet.href = "/css/role-assistant.css";
   document.head.append(stylesheet);
+}
+
+async function requestAssistant(persona, message, history) {
+  let response;
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 60000);
+  try {
+    console.info("[StitchHub assistant] immediately before fetch", {
+      endpoint: assistantEndpoint,
+      persona,
+      historyCount: history.length,
+      messageLength: message.length,
+    });
+    response = await fetch(assistantEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ persona, message, history }),
+      signal: controller.signal,
+    });
+  } catch (error) {
+    console.info("[StitchHub assistant] fetch failed", {
+      errorName: error?.name || "UnknownError",
+      errorMessage: error?.message || "No error message",
+    });
+    if (error.name === "AbortError") {
+      throw new Error("The assistant took too long to respond. Please try again.");
+    }
+    throw new Error("The assistant service could not be reached. Check your connection and try again.");
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("The assistant service returned an invalid response. Please try again.");
+  }
+
+  if (!response.ok || result?.success !== true || typeof result.reply !== "string" || !result.reply.trim()) {
+    const serverMessage = typeof result?.error === "string"
+      ? result.error
+      : typeof result?.error?.message === "string"
+        ? result.error.message
+      : typeof result?.message === "string"
+        ? result.message
+        : "";
+    if (serverMessage && serverMessage.length <= 200 && !/\binternal\b/i.test(serverMessage)) {
+      throw new Error(serverMessage);
+    }
+    if (response.status === 401) {
+      throw new Error("The assistant service rejected the request. Please try again later.");
+    }
+    if (response.status >= 500) {
+      throw new Error("The assistant service is temporarily unavailable. Please try again.");
+    }
+    throw new Error("The assistant service returned an unexpected response. Please try again.");
+  }
+
+  return result.reply.trim();
 }
