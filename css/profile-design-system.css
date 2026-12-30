@@ -221,7 +221,7 @@
   margin: 0 0 14px;
   padding: 5px 10px;
   border-radius: 999px;
-  background: #E9EBDD;
+  background: var(--accent);
   color: var(--primary-dark);
   font-size: var(--font-xs);
   font-weight: 700;
@@ -253,7 +253,7 @@
   max-width: 100%;
   padding: 6px 10px;
   border-radius: 999px;
-  background: #E9EBDD;
+  background: var(--accent);
   color: var(--primary-dark);
   font-size: var(--font-sm);
   overflow-wrap: anywhere;
@@ -317,7 +317,7 @@
 .tailor-profile-page .profile-review-notice {
   padding: 12px 14px;
   border-left: 3px solid var(--primary);
-  background: #E9EBDD;
+  background: var(--accent);
   color: var(--primary-dark);
 }
 

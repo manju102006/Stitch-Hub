@@ -23,7 +23,7 @@ export function renderHeader() {
       <nav class="nav-links" aria-label="Primary navigation">
         <a href="/index.html" data-nav="home">Home</a>
         <a href="/find-tailors.html" data-nav="tailors">Find Tailors</a>
-        <a href="/design-gallery.html" data-nav="gallery">Designs</a>
+        <a href="/design-gallery.html" data-nav="gallery">Design Gallery</a>
         <a href="/how-it-works.html" data-nav="how">How It Works</a>
         <a href="/pricing.html" data-nav="pricing">Pricing</a>
       </nav>
@@ -33,8 +33,8 @@ export function renderHeader() {
         <i data-lucide="bell"></i>
         <span id="notification-count" hidden>0</span>
       </a>
-        <a class="btn btn-secondary" href="/login.html" id="header-login">Log in</a>
-        <a class="btn btn-primary" href="/signup.html" id="header-signup">Join StitchHub</a>
+        <a class="btn btn-secondary" href="/login.html" id="header-login">Login</a>
+        <a class="btn btn-primary" href="/signup.html" id="header-signup">Sign Up</a>
         <button class="icon-btn menu-btn" type="button" aria-label="Open navigation" aria-expanded="false" data-menu-button>
           <i data-lucide="menu"></i>
         </button>
@@ -43,11 +43,11 @@ export function renderHeader() {
     <nav class="mobile-drawer" aria-label="Mobile navigation" data-mobile-drawer>
       <a href="/index.html">Home</a>
       <a href="/find-tailors.html">Find Tailors</a>
-      <a href="/design-gallery.html">Designs</a>
+      <a href="/design-gallery.html">Design Gallery</a>
       <a href="/how-it-works.html">How It Works</a>
       <a href="/pricing.html">Pricing</a>
-      <a href="/login.html" id="mobile-header-login">Log in</a>
-      <a href="/signup.html" id="mobile-header-signup">Join StitchHub</a>
+      <a href="/login.html" id="mobile-header-login">Login</a>
+      <a href="/signup.html" id="mobile-header-signup">Sign Up</a>
     </nav>`;
   const menuButton = header.querySelector("[data-menu-button]");
   const drawer = header.querySelector("[data-mobile-drawer]");

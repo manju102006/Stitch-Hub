@@ -1,8 +1,8 @@
 .role-assistant {
   --assistant-ink: var(--text-charcoal, #30352F);
   --assistant-muted: var(--text-secondary, #777D73);
-  --assistant-green: var(--primary, #71866D);
-  --assistant-dark-green: var(--primary-dark, #465D4B);
+  --assistant-green: var(--gold, #C6A15B);
+  --assistant-dark-green: var(--primary-dark, #3B1324);
   --assistant-border: var(--border-beige, #E4E5D9);
   --assistant-radius: var(--radius-md, 10px);
   color: var(--assistant-ink);
@@ -66,7 +66,7 @@
   gap: 12px;
   min-height: 68px;
   padding: 12px 14px;
-  background: #F4F4EA;
+  background: var(--bg-ivory);
   border-bottom: 1px solid var(--assistant-border);
 }
 
@@ -180,7 +180,7 @@
   align-self: flex-end;
   border-color: var(--assistant-green);
   border-radius: 12px 12px 3px 12px;
-  background: #E9EBDD;
+  background: var(--soft-cream);
 }
 
 .role-assistant-notice {
@@ -251,7 +251,7 @@
 
 .role-assistant-quick-replies button:hover {
   border-color: var(--assistant-green);
-  background: #F4F4EA;
+  background: var(--bg-ivory);
 }
 
 .role-assistant-quick-replies button:disabled {

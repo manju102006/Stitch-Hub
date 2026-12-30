@@ -1,22 +1,25 @@
 :root {
-  --primary: #71866B;
-  --primary-dark: #405844;
-  --primary-light: #DCE3D5;
-  --bg-ivory: #F4F4E9;
-  --bg-card: #FFFFFF;
-  --bg-body: #F4F4E9;
-  --text-charcoal: #30352E;
-  --text-secondary: #777B72;
-  --text-muted: #A3A89D;
-  --border-beige: #E4E7DC;
-  --border-focus: #71866B;
+  --primary: #541C32;
+  --primary-dark: #3B1324;
+  --primary-light: #D9C394;
+  --gold: #C6A15B;
+  --wine: #541C32;
+  --soft-cream: #EFE5D8;
+  --bg-ivory: #F7F1E8;
+  --bg-card: #FFFCF7;
+  --bg-body: #F7F1E8;
+  --text-charcoal: #25211F;
+  --text-secondary: #6B6058;
+  --text-muted: #93867B;
+  --border-beige: #E5D9C8;
+  --border-focus: #C6A15B;
   --status-success: #4F8066;
   --status-warning: #A8793D;
   --status-danger: #B45C58;
-  --status-info: #526A50;
-  --shadow-sm: 0 1px 3px rgba(48, 53, 46, 0.06);
-  --shadow-md: 0 8px 22px rgba(48, 53, 46, 0.08);
-  --shadow-lg: 0 16px 40px rgba(48, 53, 46, 0.12);
+  --status-info: #541C32;
+  --shadow-sm: 0 1px 3px rgba(37, 33, 31, 0.08);
+  --shadow-md: 0 8px 22px rgba(37, 33, 31, 0.10);
+  --shadow-lg: 0 16px 40px rgba(37, 33, 31, 0.14);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -27,10 +30,10 @@
   --border: var(--border-beige);
   --plum: var(--primary-dark);
   --rose: var(--primary);
-  --accent: #E9EBDD;
+  --accent: #EFE5D8;
   --success: var(--status-success);
-  --brand-gradient: linear-gradient(135deg, #405844, #71866B);
-  --soft-gradient: linear-gradient(135deg, #F4F4E9, #E9EBDD);
+  --brand-gradient: linear-gradient(135deg, #3B1324, #541C32);
+  --soft-gradient: linear-gradient(135deg, #F7F1E8, #EFE5D8);
 }
 
 body {
@@ -47,7 +50,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline-color: rgba(113, 134, 107, 0.42);
+  outline-color: rgba(198, 161, 91, 0.48);
 }
 
 .eyebrow {
@@ -226,13 +229,13 @@ html.admin-portal {
 
 .portal-nav a:hover {
   border-color: transparent;
-  background: #F5F6F1;
+  background: var(--soft-cream);
   color: var(--primary-dark);
 }
 
 .portal-nav a.active {
   border-color: transparent;
-  background: #E9EBDD;
+  background: var(--soft-cream);
   color: var(--primary-dark);
 }
 
@@ -240,7 +243,7 @@ html.customer-portal .portal-nav a.active,
 html.tailor-portal .portal-nav a.active,
 html.admin-portal .portal-nav a.active {
   border-color: transparent;
-  background: #E9EBDD;
+  background: var(--soft-cream);
   color: var(--primary-dark);
 }
 
@@ -248,7 +251,7 @@ html.customer-portal .portal-nav a:hover,
 html.tailor-portal .portal-nav a:hover,
 html.admin-portal .portal-nav a:hover {
   border-color: transparent;
-  background: #F5F6F1;
+  background: var(--soft-cream);
   color: var(--primary-dark);
 }
 
@@ -305,7 +308,7 @@ html.tailor-portal .portal-profile-dropdown a:hover,
 html.tailor-portal .portal-profile-dropdown button:hover,
 html.admin-portal .portal-profile-dropdown a:hover,
 html.admin-portal .portal-profile-dropdown button:hover {
-  background: #F5F6F1;
+  background: var(--soft-cream);
   color: var(--primary-dark);
 }
 
@@ -432,7 +435,7 @@ html.admin-portal .portal-profile-dropdown button:hover {
   border: 0;
   border-radius: 999px;
   padding: 5px 9px;
-  background: #E9EBDD;
+  background: var(--soft-cream);
   color: var(--primary-dark);
   font-size: 0.72rem;
   font-weight: 700;
@@ -593,7 +596,7 @@ html.admin-portal .portal-profile-dropdown button:hover {
 }
 
 .portal-page-table th {
-  background: #F5F6F1;
+  background: var(--soft-cream);
   color: var(--primary-dark);
   font-weight: 700;
 }
@@ -1339,4 +1342,472 @@ dialog::backdrop {
   .booking-reference-gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Royal Couture surfaces shared by public, customer, tailor, and admin pages. */
+.site-header {
+  background: rgba(247, 241, 232, 0.96);
+  border-color: var(--border-beige);
+}
+
+.nav-links a,
+.nav-actions a,
+.mobile-drawer a {
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.nav-links a:hover,
+.nav-links a.active,
+.mobile-drawer a:hover {
+  color: var(--primary-dark);
+}
+
+.mobile-drawer {
+  background: var(--bg-card);
+  border-color: var(--border-beige);
+}
+
+.mobile-drawer a:hover {
+  background: var(--soft-cream);
+}
+
+.site-header .brand-mark,
+.site-header .nav-actions .btn-primary {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--primary-dark);
+}
+
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-dark);
+  border-color: var(--gold);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: var(--soft-cream);
+}
+
+.page-hero {
+  background: linear-gradient(125deg, var(--primary), var(--primary-dark));
+  border-bottom: 3px solid var(--gold);
+}
+
+.page-hero .eyebrow {
+  color: var(--gold);
+}
+
+.page-hero h1,
+.page-hero h2 {
+  color: var(--bg-ivory);
+}
+
+.page-hero p {
+  color: rgba(247, 241, 232, 0.82);
+}
+
+.card,
+.category-card,
+.tailor-card,
+.design-card,
+.latest-design-card,
+.gallery-design-card,
+.portal-panel,
+.stat-card,
+.portal-page-card,
+.booking-card,
+.plan-card,
+.tailor-verification-panel,
+.tailor-photo-card {
+  background: var(--bg-card);
+  border-color: var(--border-beige);
+}
+
+.portal-panel {
+  padding: 22px;
+  border: 1px solid var(--border-beige);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.category-card:hover,
+.tailor-card:hover,
+.gallery-design-card:hover {
+  border-color: var(--gold);
+  box-shadow: var(--shadow-md);
+}
+
+.category-icon,
+.step-number {
+  background: var(--soft-cream);
+  color: var(--primary-dark);
+}
+
+.page-hero + .section,
+.design-details-view {
+  background: var(--bg-ivory);
+}
+
+.gallery-design-card {
+  border-radius: var(--radius-md);
+}
+
+.gallery-design-info,
+.design-details-copy,
+.design-details-tailor,
+.design-details-meta span {
+  background: var(--bg-card);
+}
+
+.gallery-design-image-link,
+.gallery-image-placeholder,
+.design-details-image,
+.design-details-placeholder {
+  background: var(--soft-cream);
+}
+
+.gallery-design-info p,
+.gallery-design-info .gallery-tailor-summary,
+.design-details-meta span,
+.design-details-tailor p,
+.gallery-status,
+.gallery-image-placeholder,
+.design-details-placeholder {
+  color: var(--text-secondary);
+}
+
+.gallery-tailor-summary,
+.design-details-tailor {
+  background: var(--soft-cream);
+}
+
+.gallery-design-card,
+.design-details-copy,
+.design-details-tailor,
+.design-details-meta span,
+.gallery-tailor-confirmation {
+  border-color: var(--border-beige);
+}
+
+.design-loading-spinner {
+  border-color: var(--border-beige);
+  border-top-color: var(--gold);
+}
+
+.tailor-verification-panel,
+.tailor-photo-card,
+.verification-item {
+  border-color: var(--border-beige);
+  background: var(--bg-card);
+}
+
+.verification-item,
+.tailor-photo-state {
+  color: var(--text-secondary);
+}
+
+.verification-item strong,
+.verification-heading h2 {
+  color: var(--text-charcoal);
+}
+
+.design-details-copy,
+.design-details-meta span,
+.gallery-tailor-summary,
+.gallery-tailor-confirmation {
+  border-color: var(--border-beige);
+}
+
+.filter-bar input,
+.filter-bar select,
+.gallery-filters input,
+.gallery-filters select,
+.portal-page-toolbar input,
+.portal-page-toolbar select,
+.portal-page-form input,
+.portal-page-form select,
+.portal-page-form textarea,
+.admin-toolbar input,
+.admin-toolbar select,
+.tailor-page-toolbar input,
+.tailor-page-toolbar select,
+.field input,
+.field select,
+.field textarea {
+  border-color: var(--border-beige);
+  background-color: var(--bg-card);
+  color: var(--text-charcoal);
+}
+
+.filter-bar input:focus,
+.filter-bar select:focus,
+.gallery-filters input:focus,
+.gallery-filters select:focus,
+.portal-page-toolbar input:focus,
+.portal-page-toolbar select:focus,
+.portal-page-form input:focus,
+.portal-page-form select:focus,
+.portal-page-form textarea:focus,
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--gold);
+  outline-color: rgba(198, 161, 91, 0.2);
+}
+
+html.customer-portal .portal-sidebar,
+html.tailor-portal .portal-sidebar,
+html.admin-portal .portal-sidebar,
+.portal-sidebar {
+  background: var(--primary-dark);
+  border-color: rgba(198, 161, 91, 0.35);
+  color: var(--bg-ivory);
+}
+
+.portal-sidebar .brand,
+.portal-sidebar .brand small {
+  color: var(--bg-ivory);
+}
+
+.portal-sidebar .brand-mark {
+  background: var(--gold);
+  color: var(--primary-dark);
+}
+
+.portal-nav-group-label {
+  color: var(--gold);
+}
+
+.portal-nav a {
+  color: rgba(247, 241, 232, 0.76);
+}
+
+.portal-nav a:hover,
+.portal-nav a.active,
+html.customer-portal .portal-nav a.active,
+html.tailor-portal .portal-nav a.active,
+html.admin-portal .portal-nav a.active {
+  border-color: rgba(198, 161, 91, 0.38);
+  background: rgba(198, 161, 91, 0.15);
+  color: var(--bg-ivory);
+}
+
+.portal-sidebar-bottom {
+  border-color: rgba(198, 161, 91, 0.3);
+}
+
+.portal-sidebar-bottom .btn-secondary {
+  border-color: rgba(247, 241, 232, 0.35);
+  background: transparent;
+  color: var(--bg-ivory);
+}
+
+.portal-sidebar-bottom .btn-secondary:hover {
+  border-color: var(--gold);
+  background: rgba(198, 161, 91, 0.15);
+}
+
+.portal-topbar {
+  background: rgba(255, 252, 247, 0.97);
+  border-color: var(--border-beige);
+}
+
+.portal-layout,
+html.customer-portal,
+html.tailor-portal,
+html.admin-portal {
+  background: var(--bg-ivory);
+}
+
+.portal-content h1,
+.portal-content h2,
+.portal-content h3,
+.stat-card strong,
+.portal-page-card h2,
+.portal-page-card h3 {
+  color: var(--text-charcoal);
+}
+
+.stat-card,
+.portal-page-card,
+.booking-card,
+.admin-chart,
+.admin-document-card {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.portal-page-badge,
+.booking-status {
+  background: var(--soft-cream);
+  color: var(--primary-dark);
+}
+
+.portal-page-form,
+.portal-page-table-wrap,
+.portal-page-empty,
+.portal-page-note {
+  border-color: var(--border-beige);
+  background: var(--bg-card);
+}
+
+.portal-page-table th {
+  background: var(--soft-cream);
+  color: var(--primary-dark);
+}
+
+.portal-page-table th,
+.portal-page-table td {
+  border-color: var(--border-beige);
+}
+
+.admin-chart-bar,
+.portal-page-chart-bar {
+  background: var(--gold);
+}
+
+.admin-chart-track,
+.portal-page-chart-track {
+  background: var(--soft-cream);
+}
+
+.customer-quick-action,
+.tailor-quick-action {
+  border-color: var(--border-beige);
+  background: var(--bg-card);
+}
+
+.customer-quick-action i,
+.tailor-quick-action i {
+  color: var(--primary);
+}
+
+.customer-booking-progress li.complete > span,
+.customer-booking-progress li.current > span,
+.tailor-order-progress li.complete > span,
+.tailor-order-progress li.current > span {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.availability-day.is-available {
+  border-color: var(--gold);
+  background: var(--soft-cream);
+}
+
+.admin-details-dialog,
+.tailor-quotation-dialog,
+dialog {
+  background: var(--bg-card);
+}
+
+dialog::backdrop {
+  background: rgba(37, 19, 28, 0.55);
+}
+
+@media (max-width: 900px) {
+  .portal-sidebar,
+  html.customer-portal .portal-sidebar,
+  html.tailor-portal .portal-sidebar,
+  html.admin-portal .portal-sidebar {
+    background: var(--primary-dark);
+  }
+}
+
+html[data-stitchhub-theme="dark"] {
+  color-scheme: dark;
+  --primary: #914d68;
+  --primary-dark: #e0b7c5;
+  --primary-light: #59414b;
+  --soft-cream: #40313a;
+  --bg-ivory: #282126;
+  --bg-card: #342a30;
+  --bg-body: #211a1e;
+  --text-charcoal: #f7efe9;
+  --text-secondary: #d0c1bf;
+  --text-muted: #ad9c9b;
+  --border-beige: #59474f;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.22);
+  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.24);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.32);
+  --ivory: var(--bg-ivory);
+  --charcoal: var(--text-charcoal);
+  --muted: var(--text-secondary);
+  --border: var(--border-beige);
+  --plum: var(--primary-dark);
+  --rose: var(--primary);
+  --accent: var(--soft-cream);
+  --brand-gradient: linear-gradient(135deg, #541c32, #914d68);
+  --soft-gradient: linear-gradient(135deg, #282126, #40313a);
+}
+
+html[data-stitchhub-theme="dark"] body,
+html[data-stitchhub-theme="dark"] .portal-layout,
+html[data-stitchhub-theme="dark"] .portal-sidebar,
+html[data-stitchhub-theme="dark"] .portal-topbar,
+html[data-stitchhub-theme="dark"] .portal-content {
+  background-color: var(--bg-body);
+  color: var(--text-charcoal);
+}
+
+html[data-stitchhub-theme="dark"] .portal-sidebar,
+html[data-stitchhub-theme="dark"] .portal-topbar,
+html[data-stitchhub-theme="dark"] .portal-panel,
+html[data-stitchhub-theme="dark"] .stat-card,
+html[data-stitchhub-theme="dark"] .card,
+html[data-stitchhub-theme="dark"] .portal-page-card,
+html[data-stitchhub-theme="dark"] .portal-profile-dropdown,
+html[data-stitchhub-theme="dark"] .portal-notification-dropdown,
+html[data-stitchhub-theme="dark"] .portal-notification-card,
+html[data-stitchhub-theme="dark"] .portal-notification-push {
+  border-color: var(--border-beige);
+  background-color: var(--bg-card);
+  color: var(--text-charcoal);
+}
+
+html[data-stitchhub-theme="dark"] .portal-notification-link,
+html[data-stitchhub-theme="dark"] .icon-btn,
+html[data-stitchhub-theme="dark"] .btn-secondary,
+html[data-stitchhub-theme="dark"] .portal-profile-dropdown a,
+html[data-stitchhub-theme="dark"] .portal-profile-dropdown button,
+html[data-stitchhub-theme="dark"] .availability-day,
+html[data-stitchhub-theme="dark"] .empty-state {
+  border-color: var(--border-beige);
+  background-color: var(--bg-card);
+  color: var(--text-charcoal);
+}
+
+html[data-stitchhub-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-stitchhub-theme="dark"] select,
+html[data-stitchhub-theme="dark"] textarea,
+html[data-stitchhub-theme="dark"] .weekly-schedule-row input[type="time"] {
+  border-color: var(--border-beige);
+  background-color: #2b2227;
+  color: var(--text-charcoal);
+}
+
+html[data-stitchhub-theme="dark"] .weekly-schedule-row:nth-child(even),
+html[data-stitchhub-theme="dark"] .availability-day.is-available,
+html[data-stitchhub-theme="dark"] .availability-day.is-closed,
+html[data-stitchhub-theme="dark"] .availability-day.is-leave,
+html[data-stitchhub-theme="dark"] .availability-day.is-fully-booked {
+  border-color: var(--border-beige);
+  background-color: var(--soft-cream);
+}
+
+html[data-stitchhub-theme="dark"] .portal-notification-link:hover,
+html[data-stitchhub-theme="dark"] .portal-profile-dropdown a:hover,
+html[data-stitchhub-theme="dark"] .portal-profile-dropdown button:hover,
+html[data-stitchhub-theme="dark"] .btn-secondary:hover:not(:disabled) {
+  background-color: var(--soft-cream);
+  color: var(--text-charcoal);
+}
+
+html[data-stitchhub-theme="dark"] .portal-sidebar {
+  border-right-color: var(--border-beige);
 }

@@ -1,33 +1,36 @@
 :root {
-  /* Brand colors - Sage Green palette */
-  --primary: #71866D;
-  --primary-dark: #465D4B;
-  --primary-light: #C9D2C2;
+  /* Royal Couture brand palette */
+  --primary: #541C32;
+  --primary-dark: #3B1324;
+  --primary-light: #D9C394;
+  --gold: #C6A15B;
+  --wine: #541C32;
+  --soft-cream: #EFE5D8;
   
   /* Backgrounds */
-  --bg-ivory: #F4F4EA;
-  --bg-card: #FFFFFF;
-  --bg-body: #F4F4EA;
+  --bg-ivory: #F7F1E8;
+  --bg-card: #FFFCF7;
+  --bg-body: #F7F1E8;
   
   /* Text */
-  --text-charcoal: #30352F;
-  --text-secondary: #777D73;
-  --text-muted: #A8AD9F;
+  --text-charcoal: #25211F;
+  --text-secondary: #6B6058;
+  --text-muted: #93867B;
   
   /* Borders */
-  --border-beige: #E4E5D9;
-  --border-focus: #71866D;
+  --border-beige: #E5D9C8;
+  --border-focus: #C6A15B;
   
   /* Status colors */
   --status-success: #2F8B70;
   --status-warning: #C18A42;
   --status-danger: #C34D69;
-  --status-info: #71866D;
+  --status-info: #541C32;
   
   /* Shadows - subtle */
-  --shadow-sm: 0 1px 3px rgba(48, 53, 47, 0.08);
-  --shadow-md: 0 4px 12px rgba(48, 53, 47, 0.10);
-  --shadow-lg: 0 8px 24px rgba(48, 53, 47, 0.12);
+  --shadow-sm: 0 1px 3px rgba(37, 33, 31, 0.08);
+  --shadow-md: 0 8px 22px rgba(37, 33, 31, 0.10);
+  --shadow-lg: 0 16px 40px rgba(37, 33, 31, 0.14);
   
   /* Radius - modest */
   --radius-sm: 6px;
@@ -86,7 +89,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; text-decoration: none; }
 h1, h2, h3, p { margin-top: 0; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid rgba(113, 134, 109, 0.35);
+  outline: 3px solid rgba(198, 161, 91, 0.35);
   outline-offset: 3px;
 }
 

@@ -29,6 +29,9 @@ let app = null;
 let auth = null;
 let db = null;
 let storage = null;
+const useFirebaseEmulators =
+  ["localhost", "127.0.0.1"].includes(window.location.hostname) &&
+  window.localStorage.getItem("stitchhub.useFirebaseEmulators") === "true";
 
 if (isFirebaseConfigured) {
   app = initializeApp(firebaseConfig);
@@ -36,7 +39,7 @@ if (isFirebaseConfigured) {
   db = getFirestore(app);
   storage = getStorage(app);
 
-  if (["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+  if (useFirebaseEmulators) {
     connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
     connectFirestoreEmulator(db, "127.0.0.1", 8080);
     connectFunctionsEmulator(getFunctions(app), "127.0.0.1", 5001);

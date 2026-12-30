@@ -161,7 +161,7 @@
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #eef0ea 25%, #f5f6f1 50%, #eef0ea 75%);
+  background: linear-gradient(90deg, #EFE5D8 25%, #FFFCF7 50%, #EFE5D8 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
   border-radius: var(--radius-sm);
@@ -218,6 +218,111 @@
 .wishlist-heart:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .wishlist-heart:disabled { cursor: wait; opacity: .65; }
 .portal-page-actions .wishlist-heart { position: static; }
+
+.sewing-toggle-setting {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 34px;
+  color: var(--text-charcoal);
+  font-size: var(--font-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sewing-toggle-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sewing-toggle-track {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 64px;
+  width: 64px;
+  height: 30px;
+  border: 1px dashed rgba(198, 161, 91, 0.82);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #efe5d8, #f7f1e8);
+  box-shadow: inset 0 1px 3px rgba(84, 28, 50, 0.08);
+  transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.sewing-toggle-track::after {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  color: #85776f;
+  content: "OFF";
+  font-size: 0.48rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.sewing-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border: 2px dotted rgba(198, 161, 91, 0.95);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(84, 28, 50, 0.12) 1px, transparent 1.5px) 0 0 / 5px 5px,
+    linear-gradient(145deg, #fffdf9, #eadfd5);
+  box-shadow: 0 2px 5px rgba(84, 28, 50, 0.2);
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 220ms ease;
+}
+
+.sewing-toggle-input:checked + .sewing-toggle-track {
+  border-color: rgba(169, 111, 139, 0.9);
+  background: linear-gradient(120deg, #d9aebb, #c7bad7);
+  box-shadow: inset 0 1px 3px rgba(84, 28, 50, 0.12);
+}
+
+.sewing-toggle-input:checked + .sewing-toggle-track::after {
+  right: auto;
+  left: 7px;
+  color: #fffaf8;
+  content: "ON";
+}
+
+.sewing-toggle-input:checked + .sewing-toggle-track .sewing-toggle-thumb {
+  border-color: #fff7ed;
+  transform: translateX(34px);
+}
+
+.sewing-toggle-input:focus-visible + .sewing-toggle-track {
+  outline: 3px solid rgba(198, 161, 91, 0.38);
+  outline-offset: 3px;
+}
+
+.sewing-toggle-input:disabled + .sewing-toggle-track {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.sewing-toggle-label {
+  line-height: 1.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sewing-toggle-track,
+  .sewing-toggle-thumb {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wishlist-heart { transition: none; }
   .wishlist-heart:hover,

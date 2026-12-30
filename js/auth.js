@@ -43,6 +43,7 @@ export function setupPasswordToggles(root = document) {
       input.type = show ? "text" : "password";
       button.innerHTML = `<i data-lucide="${show ? "eye-off" : "eye"}"></i>`;
       button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      button.setAttribute("aria-pressed", String(show));
       if (window.lucide) window.lucide.createIcons();
     });
   });

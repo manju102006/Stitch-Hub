@@ -1,0 +1,72 @@
+/* Royal Couture theme, scoped to the homepage */
+body[data-page="home"]{--ivory-c:#F7F1E8;--wine:#541C32;--gold:#C6A15B;--ink:#25211F;
+  --primary:var(--wine);--primary-dark:var(--wine);--primary-light:var(--gold);--bg-ivory:var(--ivory-c);--bg-body:var(--ivory-c);
+  --bg-card:#FFFCF7;--text-charcoal:var(--ink);--text-secondary:#655C56;--border-beige:#E5D8C3;--border-focus:var(--gold);--accent:#EFE4D0;--plum:var(--wine);
+  background:var(--ivory-c);color:var(--ink)}
+[data-page="home"] h1,[data-page="home"] h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.05}
+[data-page="home"] main h2{font-size:clamp(2rem,4.5vw,3.4rem)}
+[data-page="home"] a:focus-visible,[data-page="home"] button:focus-visible,[data-page="home"] input:focus-visible,[data-page="home"] select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+[data-page="home"] .section{padding-block:clamp(56px,8vw,110px)}
+[data-page="home"] .section-heading{align-items:end;gap:16px;flex-wrap:wrap}
+
+/* Header: clear over the hero, ivory once scrolled or when the menu is open */
+[data-page="home"] .site-header{position:fixed;inset:0 0 auto;background:transparent;border-color:transparent;backdrop-filter:none;transition:background .3s}
+[data-page="home"] .site-header:is(.solid,:has(.mobile-drawer.open)){background:var(--ivory-c);border-color:var(--border-beige)}
+[data-page="home"] .site-header:not(.solid,:has(.mobile-drawer.open)) :is(.nav-links a,.brand,.brand small,.nav-actions a.btn-secondary,.icon-btn){color:var(--ivory-c);background:transparent}
+[data-page="home"] .mobile-drawer{background:var(--ivory-c)}
+
+.couture-hero,.finale{position:relative;isolation:isolate;display:flex;overflow:hidden;color:#F7F1E8;background:radial-gradient(120% 90% at 75% 20%,#7a2d4a,#541C32 45%,#25101a)}
+.couture-hero{min-height:100vh;min-height:100svh;align-items:flex-end;padding-bottom:12vh}
+.finale{min-height:70vh;align-items:center;text-align:center}
+.couture-hero>img,.finale>img,.scene>img,.scene>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.couture-hero>img,.finale>img{z-index:-2}
+.couture-hero::after,.finale::after,.scene::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(28,12,18,.82),rgba(28,12,18,.15) 60%,rgba(28,12,18,.45));pointer-events:none}
+.couture-hero::after,.finale::after{z-index:-1}
+[data-page="home"] .couture-hero h1{color:inherit;font-size:clamp(3rem,8.5vw,7rem);max-width:11ch;margin:0 0 18px}
+.couture-hero p{font-size:1.15rem;margin-bottom:28px}
+[data-page="home"] .finale h2{color:inherit;margin-bottom:28px}
+[data-page="home"] :is(.couture-hero,.finale) .btn-primary{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+[data-page="home"] .couture-hero .btn-secondary{color:var(--ivory-c);border-color:var(--gold);background:transparent}
+
+.story{height:800vh;background:#25101a}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.scene{position:absolute;inset:0;background:radial-gradient(100% 80% at 70% 30%,#6d2642,#25101a);opacity:0}
+.scene:first-child{opacity:1}
+.scene>video{opacity:0}
+.scene>video.ready{opacity:1}
+.scene-text{position:absolute;z-index:1;left:max(24px,calc((100% - 1180px)/2));right:24px;bottom:12vh;color:#F7F1E8}
+[data-page="home"] .scene-text h2{color:inherit;max-width:14ch;margin:0 0 10px}
+.thread{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--gold);transform-origin:left;transform:scaleX(0);z-index:2}
+
+[data-page="home"] .search-panel{margin-top:40px}
+.journey{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(5,1fr);counter-reset:s;border-top:1px dashed var(--gold)}
+.journey li{counter-increment:s;padding:22px 18px 0 0}
+.journey li::before{content:counter(s);display:block;font:500 2.6rem "Cormorant Garamond",serif;color:var(--wine)}
+
+.looks{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.look{position:relative;isolation:isolate;display:flex;align-items:flex-end;aspect-ratio:4/5;padding:28px;overflow:hidden;border-radius:180px 180px 4px 4px;background:linear-gradient(160deg,#7a2d4a,#2f0f1c);color:#F7F1E8}
+.look:nth-child(even){background:linear-gradient(160deg,#4a423d,#25211F)}
+.look::before{content:"";position:absolute;inset:12px;border:1px solid #C6A15B;border-radius:inherit;pointer-events:none}
+.look img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .5s}
+.look:has(img)::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(28,12,18,.85),transparent 60%)}
+.look:hover img{transform:scale(1.04)}
+[data-page="home"] .look h3{color:inherit;font:600 1.8rem "Cormorant Garamond",serif;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.chips a{padding:10px 18px;border:1px solid var(--gold);border-radius:999px;color:var(--wine)}
+.chips a:hover{background:var(--wine);color:#F7F1E8}
+
+[data-page="home"] .site-footer{background:#541C32;color:#F7F1E8;border-top:3px solid #C6A15B}
+[data-page="home"] .site-footer :is(h3,.brand,.brand small){color:#C6A15B!important}
+[data-page="home"] .site-footer :is(p,a:not(.brand),.footer-bottom){color:#EBDDCB}
+
+@media (max-width:900px){.looks{grid-template-columns:repeat(2,1fr)}.journey{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.looks{gap:10px}.look{padding:20px}[data-page="home"] .look h3{font-size:1.35rem}.journey{grid-template-columns:1fr}.story{height:640vh}
+  [data-page="home"] .nav-actions>a.btn{display:none}}
+@media (prefers-reduced-motion:reduce){
+  .story{height:auto}.stage{position:static;height:auto;overflow:visible}
+  .scene,.scene:first-child{position:relative;height:70svh;opacity:1}
+  .scene>video,.thread{display:none}
+  [data-page="home"] .look img{transition:none}
+}
+/* Gold accents keep the logo mark and Join button visible on burgundy */
+[data-page="home"] :is(.site-header,.site-footer) .brand-mark,[data-page="home"] .site-header .nav-actions a.btn-primary{background:var(--gold);border-color:var(--gold);color:var(--ink)}

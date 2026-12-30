@@ -21,11 +21,45 @@ import {
 const VAPID_PUBLIC_KEY =
   "BIW7nnk_17CXFn9APJRChJcEg1Y6cdXSkHEKo6-Z_AL9GHw8VvpxRk8H07l-A4lHEMRZ0Jy3ZSUJR4YPAQsd-0M";
 const PUSH_ENABLED_ROLES = new Set(["customer", "tailor", "admin"]);
+const PUSH_PREFERENCE_PREFIX = "stitchhub:push-notifications:";
 
 let messaging = null;
 let activeUid = null;
 let foregroundUnsubscribe = null;
 let serviceWorkerRegistration = null;
+
+export function getPushNotificationPreference(uid) {
+  if (!uid) return false;
+  const preference = localStorage.getItem(`${PUSH_PREFERENCE_PREFIX}${uid}`);
+  if (preference === "disabled") return false;
+  return "Notification" in window && Notification.permission === "granted";
+}
+
+export async function setPushNotificationPreference(uid, role, enabled) {
+  const user = auth.currentUser;
+  if (!user || user.uid !== uid) {
+    throw new Error("Sign in again before changing notification preferences.");
+  }
+  if (typeof enabled !== "boolean") {
+    throw new Error("Choose whether browser notifications should be enabled.");
+  }
+
+  const key = `${PUSH_PREFERENCE_PREFIX}${uid}`;
+  const previous = localStorage.getItem(key);
+  localStorage.setItem(key, enabled ? "enabled" : "disabled");
+  try {
+    if (enabled) await enablePushNotifications(role);
+    else await disablePushNotifications();
+  } catch (error) {
+    try {
+      if (previous === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, previous);
+    } catch (restoreError) {
+      console.error("The browser notification preference could not be restored after an error.", restoreError);
+    }
+    throw error;
+  }
+}
 
 function validateConfiguration() {
   if (!isFirebaseConfigured || !app || !auth || !db) {
@@ -110,10 +144,15 @@ export async function startPushNotificationSession(user, role) {
   if (!("Notification" in window) || !("serviceWorker" in navigator)) return;
   if (Notification.permission !== "granted") return;
   try {
+    if (!getPushNotificationPreference(user.uid)) return;
     if (!(await isSupported())) return;
     validateConfiguration();
     await saveCurrentToken(user);
     if (auth.currentUser?.uid !== user.uid) return;
+    if (!getPushNotificationPreference(user.uid)) {
+      await disablePushNotifications();
+      return;
+    }
     startForegroundListener(user);
   } catch (error) {
     console.error("Saved browser push registration could not be refreshed:", error);
@@ -145,6 +184,31 @@ export async function enablePushNotifications(userRole) {
   const token = await saveCurrentToken(user);
   startForegroundListener(user);
   return token;
+}
+
+async function disablePushNotifications() {
+  const user = auth.currentUser;
+  if (!user || !db) throw new Error("Sign in before changing browser notification settings.");
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+  validateConfiguration();
+  messaging ||= getMessaging(app);
+  serviceWorkerRegistration ||= await getRegistration();
+  const token = await getToken(messaging, {
+    vapidKey: VAPID_PUBLIC_KEY,
+    serviceWorkerRegistration,
+  });
+  if (auth.currentUser?.uid !== user.uid) {
+    throw new Error("The signed-in account changed. Sign in again.");
+  }
+
+  foregroundUnsubscribe?.();
+  foregroundUnsubscribe = null;
+  activeUid = null;
+  if (token) await deleteDoc(doc(db, "fcmTokens", token));
+  await deleteToken(messaging);
+  messaging = null;
+  serviceWorkerRegistration = null;
 }
 
 export function stopPushNotificationSession() {

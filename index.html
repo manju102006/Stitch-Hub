@@ -8,36 +8,66 @@
   <link rel="icon" type="images/png" href="./images/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
  <link rel="stylesheet" href="./css/variables.css">
 <link rel="stylesheet" href="./css/reset.css">
 <link rel="stylesheet" href="./css/components.css">
 <link rel="stylesheet" href="./css/public.css">
   <link rel="stylesheet" href="./css/theme.css">
+  <link rel="stylesheet" href="./css/home.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body data-page="home">
   <header class="site-header" data-site-header></header>
-
   <main>
-    <section class="hero">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <span class="eyebrow">Made for you, made by experts</span>
-          <h1>Custom style,<br><em>perfectly stitched.</em></h1>
-          <p>Discover trusted tailors, boutiques and designers near you. Share measurements, choose a design and follow every stitch from booking to delivery.</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="./find-tailors.html"><i data-lucide="search"></i> Explore tailors</a>
-            <a class="btn btn-secondary" href="./signup.html?role=tailor"><i data-lucide="store"></i> Register your business</a>
-          </div>
-        </div>
-        <div class="hero-visual" aria-label="Custom fashion by a verified tailor">
-          <img class="hero-photo" src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=900&q=85" alt="Elegant custom fashion in a tailoring studio">
-          <div class="hero-float"><strong>Verified professionals</strong><span>Quality, transparency and trusted reviews</span></div>
-        </div>
+    <section class="couture-hero">
+      <img src="/images/cinematic/scene-01-fabric.png" alt="" fetchpriority="high" data-media>
+      <div class="container">
+        <h1>Every stitch tells your story.</h1>
+        <p>Discover skilled tailors. Create your perfect look.</p>
+        <div class="hero-actions"><a class="btn btn-primary" href="./find-tailors.html">Explore Tailors</a><a class="btn btn-secondary" href="./signup.html">Get Started</a></div>
       </div>
     </section>
-
+    <section class="story" aria-label="From fabric to finished outfit">
+      <div class="stage">
+        <div class="scene" data-video="/videos/cinematic/clip1.mp4">
+          <img src="/images/cinematic/scene-01-fabric.png" alt="" loading="lazy" data-media>
+          <video muted playsinline preload="none" poster="/images/cinematic/scene-01-fabric.png" aria-hidden="true" tabindex="-1"></video>
+          <div class="scene-text"><h2>Fabric to design</h2><p>It begins with a fabric you love.</p></div>
+        </div>
+        <div class="scene" data-video="/videos/cinematic/clip2.mp4">
+          <img src="/images/cinematic/scene-02-design.png" alt="" loading="lazy" data-media>
+          <video muted playsinline preload="none" poster="/images/cinematic/scene-02-design.png" aria-hidden="true" tabindex="-1"></video>
+          <div class="scene-text"><h2>Design to measurements</h2><p>A sketch becomes a plan made for your body.</p></div>
+        </div>
+        <div class="scene" data-video="/videos/cinematic/clip3.mp4">
+          <img src="/images/cinematic/scene-03-measurement.png" alt="" loading="lazy" data-media>
+          <video muted playsinline preload="none" poster="/images/cinematic/scene-03-measurement.png" aria-hidden="true" tabindex="-1"></video>
+          <div class="scene-text"><h2>Measurements to craftsmanship</h2><p>Every number guides a skilled hand.</p></div>
+        </div>
+        <div class="scene" data-video="/videos/cinematic/clip4.mp4">
+          <img src="/images/cinematic/scene-04-craftsmanship.png" alt="" loading="lazy" data-media>
+          <video muted playsinline preload="none" poster="/images/cinematic/scene-04-craftsmanship.png" aria-hidden="true" tabindex="-1"></video>
+          <div class="scene-text"><h2>Craftsmanship to stitching</h2><p>Cut with care, then sewn line by line.</p></div>
+        </div>
+        <div class="scene" data-video="/videos/cinematic/clip5.mp4">
+          <img src="/images/cinematic/scene-05-stitching.png" alt="" loading="lazy" data-media>
+          <video muted playsinline preload="none" poster="/images/cinematic/scene-05-stitching.png" aria-hidden="true" tabindex="-1"></video>
+          <div class="scene-text"><h2>Stitching to fitting</h2><p>Try it on and perfect the fit.</p></div>
+        </div>
+        <div class="scene" data-video="/videos/cinematic/clip6.mp4">
+          <img src="/images/cinematic/scene-06-fitting.png" alt="" loading="lazy" data-media>
+          <video muted playsinline preload="none" poster="/images/cinematic/scene-06-fitting.png" aria-hidden="true" tabindex="-1"></video>
+          <div class="scene-text"><h2>Fitting to final look</h2><p>The outfit you imagined, finished.</p></div>
+        </div>
+        <div class="scene" data-video="/videos/cinematic/clip7.mp4">
+          <img src="/images/cinematic/scene-07-final-look.png" alt="" loading="lazy" data-media>
+          <video muted playsinline preload="none" poster="/images/cinematic/scene-07-final-look.png" aria-hidden="true" tabindex="-1"></video>
+          <div class="scene-text"><h2>Final look to booking</h2><p>Ready to start yours? Choose your tailor.</p></div>
+        </div>
+        <div class="thread" aria-hidden="true"></div>
+      </div>
+    </section>
     <div class="container">
       <form class="search-panel" id="home-search">
         <div class="search-field"><i data-lucide="shirt"></i>
@@ -56,192 +86,43 @@
         <button class="btn btn-primary" type="submit"><i data-lucide="search"></i> Search tailors</button>
       </form>
     </div>
-
+    <section class="section"><div class="container">
+      <h2>How StitchHub works</h2><ol class="journey"><li><h3>Discover Tailors</h3><p>Compare verified shops by service and city.</p></li><li><h3>Choose Your Design</h3><p>Pick from the gallery or share your own reference.</p></li><li><h3>Add Measurements</h3><p>Save a measurement profile and reuse it.</p></li><li><h3>Book Your Tailor</h3><p>Send a request, approve the quotation and pay securely.</p></li><li><h3>Receive Your Outfit</h3><p>Track each stage through to delivery.</p></li></ol>
+    </div></section>
     
-<!-- DESIGN CATEGORIES -->
-<section class="section" id="design-categories">
-  <div class="container">
-    <div class="section-heading">
-      <div>
-        <span class="eyebrow">Explore fashion</span>
-        <h2>Design Categories</h2>
-        <p>Explore designs uploaded by our talented tailors.</p>
-      </div>
-      <a class="btn btn-secondary" href="/design-gallery.html">View all designs</a>
-    </div>
-
-    <div class="category-grid">
-      <a class="card category-card" href="/design-gallery.html?category=Blouse%20Designs">
-        <span class="category-icon"><i data-lucide="flower-2"></i></span>
-        <h3>Blouse Designs</h3>
-        <p>Bridal, Aari work and designer blouses</p>
-      </a>
-
-      <a class="card category-card" href="/design-gallery.html?category=Chudithar%20%26%20Salwar">
-        <span class="category-icon"><i data-lucide="shirt"></i></span>
-        <h3>Chudithar & Salwar</h3>
-        <p>Anarkali, straight cut and party wear</p>
-      </a>
-
-      <a class="card category-card" href="/design-gallery.html?category=Kurti%20Designs">
-        <span class="category-icon"><i data-lucide="scissors"></i></span>
-        <h3>Kurti Designs</h3>
-        <p>Casual, office wear and designer kurtis</p>
-      </a>
-
-      <a class="card category-card" href="/design-gallery.html?category=Lehenga%20Designs">
-        <span class="category-icon"><i data-lucide="sparkles"></i></span>
-        <h3>Lehenga Designs</h3>
-        <p>Bridal and party wear lehengas</p>
-      </a>
-
-      <a class="card category-card" href="/design-gallery.html?category=Saree%20%26%20Blouse%20Styling">
-        <span class="category-icon"><i data-lucide="palette"></i></span>
-        <h3>Saree & Blouse Styling</h3>
-        <p>Traditional and designer combinations</p>
-      </a>
-
-      <a class="card category-card" href="/design-gallery.html?category=Bridal%20Wear">
-        <span class="category-icon"><i data-lucide="heart"></i></span>
-        <h3>Bridal Wear</h3>
-        <p>Wedding, reception and engagement outfits</p>
-      </a>
-
-      <a class="card category-card" href="/design-gallery.html?category=Western%20Wear">
-        <span class="category-icon"><i data-lucide="crown"></i></span>
-        <h3>Western Wear</h3>
-        <p>Gowns, tops, skirts and dresses</p>
-      </a>
-
-      <a class="card category-card" href="/design-gallery.html?category=Kids%20Wear">
-        <span class="category-icon"><i data-lucide="baby"></i></span>
-        <h3>Kids Wear</h3>
-        <p>Frocks and traditional kids outfits</p>
-      </a>
-
-      <a class="card category-card" href="/design-gallery.html?category=Mens%20Wear">
-        <span class="category-icon"><i data-lucide="user"></i></span>
-        <h3>Men's Wear</h3>
-        <p>Shirts, trousers and ethnic wear</p>
-      </a>
-
-      <a class="card category-card" href="/design-gallery.html?category=Traditional%20Wear">
-        <span class="category-icon"><i data-lucide="flower"></i></span>
-        <h3>Traditional Wear</h3>
-        <p>Pavadai, Dhavani and ethnic outfits</p>
-      </a>
-    </div>
-  </div>
-</section>
-
-<div class="container">
-  <div class="category-info-note">
-    <i data-lucide="lightbulb"></i>
-    <div>
-      <h3>Design Categories & Tailoring Services</h3>
-      <p>
-        Design Categories help customers explore the type of outfit they want,
-        such as Blouse Designs, Kurti Designs and Bridal Wear.
-        Tailoring Services show the work a tailor can provide,
-        such as Aari Work, Embroidery and Alterations.
-        Keeping them separate makes StitchHub easier for customers and
-        tailors to use.
-      </p>
-    </div>
-  </div>
-</div>
-
-<!-- TAILORING SERVICES -->
-<section class="section services-separate" id="tailoring-services">
-  <div class="container">
-    <div class="section-heading">
-      <div>
-        <span class="eyebrow">Professional craftsmanship</span>
-        <h2>Tailoring Services</h2>
-        <p>Find professionals who can customise, stitch and enhance your outfits.</p>
-      </div>
-      <a class="btn btn-secondary" href="/services.html">View all services</a>
-    </div>
-
-    <div class="category-grid">
-      <a class="card category-card" href="/find-tailors.html?category=Custom%20Stitching">
-        <span class="category-icon"><i data-lucide="scissors"></i></span>
-        <h3>Custom Stitching</h3>
-        <p>Made-to-measure outfits</p>
-      </a>
-
-      <a class="card category-card" href="/find-tailors.html?category=Aari%20Work">
-        <span class="category-icon"><i data-lucide="flower-2"></i></span>
-        <h3>Aari Work</h3>
-        <p>Hand embroidery and embellishments</p>
-      </a>
-
-      <a class="card category-card" href="/find-tailors.html?category=Embroidery">
-        <span class="category-icon"><i data-lucide="palette"></i></span>
-        <h3>Embroidery</h3>
-        <p>Decorative thread and design work</p>
-      </a>
-
-      <a class="card category-card" href="/find-tailors.html?category=Alterations">
-        <span class="category-icon"><i data-lucide="ruler"></i></span>
-        <h3>Alterations & Repairs</h3>
-        <p>Size adjustments and garment repairs</p>
-      </a>
-
-      <a class="card category-card" href="/find-tailors.html?category=Bridal%20Customisation">
-        <span class="category-icon"><i data-lucide="heart"></i></span>
-        <h3>Bridal Customisation</h3>
-        <p>Personalised wedding outfits</p>
-      </a>
-
-      <a class="card category-card" href="/find-tailors.html?category=Uniform%20Stitching">
-        <span class="category-icon"><i data-lucide="shirt"></i></span>
-        <h3>Uniform Stitching</h3>
-        <p>School, college and office uniforms</p>
-      </a>
-    </div>
-  </div>
-</section>
-
-
-    <section class="section" style="background:#fff">
+    <section class="section " id="design-categories">
       <div class="container">
-        <div class="section-heading"><div><span class="eyebrow">Trusted professionals</span><h2>Featured tailors</h2></div><a class="btn btn-secondary" href="/find-tailors.html">Browse all</a></div>
+        <div class="section-heading"><h2>Design gallery</h2><a class="btn btn-secondary" href="/design-gallery.html">View all designs</a></div>
+        <div class="looks">
+        <a class="look" href="/design-gallery.html?category=Blouse%20Designs" data-match="blouse"><h3>Blouse Stitching</h3></a>
+        <a class="look" href="/design-gallery.html?category=Bridal%20Wear" data-match="bridal wear"><h3>Bridal Wear</h3></a>
+        <a class="look" href="/design-gallery.html?category=Chudithar%20%26%20Salwar" data-match="chudithar|salwar suit"><h3>Salwar and Chudi</h3></a>
+        <a class="look" href="/design-gallery.html?category=Kids%20Wear" data-match="kids wear"><h3>Kids Wear</h3></a>
+        <a class="look" href="/design-gallery.html?category=Men's%20Wear" data-match="mens wear|men's wear"><h3>Gents Tailoring</h3></a>
+        <a class="look" href="/find-tailors.html?category=Alterations" data-match=""><h3>Alterations</h3></a></div><nav class="chips" aria-label="All design categories"><a href="/design-gallery.html?category=Blouse%20Designs">Blouse Designs</a><a href="/design-gallery.html?category=Chudithar%20%26%20Salwar">Chudithar & Salwar</a><a href="/design-gallery.html?category=Kurti%20Designs">Kurti Designs</a><a href="/design-gallery.html?category=Lehenga%20Designs">Lehenga Designs</a><a href="/design-gallery.html?category=Saree%20%26%20Blouse%20Styling">Saree & Blouse Styling</a><a href="/design-gallery.html?category=Bridal%20Wear">Bridal Wear</a><a href="/design-gallery.html?category=Western%20Wear">Western Wear</a><a href="/design-gallery.html?category=Kids%20Wear">Kids Wear</a><a href="/design-gallery.html?category=Mens%20Wear">Men's Wear</a><a href="/design-gallery.html?category=Traditional%20Wear">Traditional Wear</a></nav>
+      </div>
+    </section>
+    
+    <section class="section " id="latest-designs">
+      <div class="container">
+        <div class="section-heading"><h2>Latest designs</h2><a class="btn btn-secondary" href="/design-gallery.html">View all designs</a></div>
+        <div id="home-latest-designs" class="design-grid" aria-live="polite"><p>Loading latest designs...</p></div>
+      </div>
+    </section>
+    
+    <section class="section ">
+      <div class="container">
+        <div class="section-heading"><h2>Verified tailors</h2><a class="btn btn-secondary" href="/find-tailors.html">Browse all</a></div>
         <div class="tailor-grid" id="featured-tailors" aria-live="polite"></div>
       </div>
     </section>
-
-    <section class="section">
+    
+    <section class="section " id="tailoring-services">
       <div class="container">
-        <div class="section-heading"><div><span class="eyebrow">Simple by design</span><h2>How StitchHub works</h2></div></div>
-        <div class="steps">
-          <article class="card step"><span class="step-number">1</span><h3>Find your tailor</h3><p>Compare verified shops, styles, prices and customer reviews.</p></article>
-          <article class="card step"><span class="step-number">2</span><h3>Share your vision</h3><p>Add measurements, a design reference and delivery preferences.</p></article>
-          <article class="card step"><span class="step-number">3</span><h3>Track every stage</h3><p>Approve the quotation, pay securely and follow progress to completion.</p></article>
-        </div>
+        <div class="section-heading"><h2>Tailoring services</h2><a class="btn btn-secondary" href="/services.html">View all services</a></div>
+        <nav class="chips" aria-label="Tailoring services"><a href="/find-tailors.html?category=Custom%20Stitching">Custom Stitching</a><a href="/find-tailors.html?category=Aari%20Work">Aari Work</a><a href="/find-tailors.html?category=Embroidery">Embroidery</a><a href="/find-tailors.html?category=Alterations">Alterations & Repairs</a><a href="/find-tailors.html?category=Bridal%20Customisation">Bridal Customisation</a><a href="/find-tailors.html?category=Uniform%20Stitching">Uniform Stitching</a></nav>
       </div>
     </section>
-
-    
-<!-- LATEST DESIGNS UPLOADED BY TAILORS -->
-<section class="section" style="background:#fff" id="latest-designs">
-  <div class="container">
-    <div class="section-heading">
-      <div>
-        <span class="eyebrow">Fresh from our tailor community</span>
-        <h2>Latest Designs</h2>
-        <p>Discover the newest designs shared by StitchHub tailors.</p>
-      </div>
-      <a class="btn btn-secondary" href="/design-gallery.html">View all designs</a>
-    </div>
-
-    <div id="home-latest-designs" class="design-grid" aria-live="polite">
-      <p>Loading latest designs...</p>
-    </div>
-  </div>
-</section>
-
-
     <section class="section why-strip">
       <div class="container why-grid">
         <div class="why-item"><i data-lucide="badge-check"></i><div><strong>Verified tailors</strong><p>Admin-reviewed profiles and approved businesses.</p></div></div>
@@ -249,16 +130,14 @@
         <div class="why-item"><i data-lucide="package-check"></i><div><strong>Clear order progress</strong><p>Track cutting, stitching, quality and delivery in one place.</p></div></div>
       </div>
     </section>
-
-    <section class="section">
-      <div class="container">
-        <div class="cta-banner">
-          <div><span class="eyebrow">Grow your tailoring business</span><h2>More visibility. More bookings.</h2><p>Join independent tailors and boutiques building their next customers on StitchHub.</p></div>
-          <a class="btn btn-primary" href="/signup.html?role=tailor">Register as a tailor <i data-lucide="arrow-right"></i></a>
-        </div>
-      </div>
+    <section class="section"><div class="container"><div class="cta-banner">
+      <div><h2>Are you a tailor?</h2><p>Join independent tailors and boutiques on StitchHub.</p></div>
+      <a class="btn btn-secondary" href="/signup.html?role=tailor">Register your business</a>
+    </div></div></section>
+    <section class="finale">
+      <img src="/images/cinematic/scene-08-booking.png" alt="" loading="lazy" data-media>
+      <div class="container"><h2>Your dream outfit starts here.</h2><a class="btn btn-primary" href="/find-tailors.html">Find Your Tailor</a></div>
     </section>
-
     <section class="section" style="background:#fff">
       <div class="container newsletter">
         <div><span class="eyebrow">StitchHub journal</span><h2>Style, craft and marketplace updates</h2></div>
@@ -266,9 +145,8 @@
       </div>
     </section>
   </main>
-
   <footer class="site-footer" data-site-footer></footer>
-
+  <script src="./js/home-cinematic.js" defer></script>
   <script type="module">
   import {
     renderHeader,

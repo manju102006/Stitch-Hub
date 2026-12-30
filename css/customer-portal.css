@@ -270,7 +270,7 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #713b55;
+  background: var(--primary);
   color: #fff;
 }
 
@@ -361,7 +361,7 @@
 .customer-portal .customer-quick-action i {
   width: 22px;
   height: 22px;
-  color: #713b55;
+  color: var(--primary);
 }
 
 .customer-portal .customer-tailor-extra {
@@ -422,8 +422,8 @@
 
 .customer-portal .customer-booking-progress li.complete > span,
 .customer-portal .customer-booking-progress li.current > span {
-  border-color: #713b55;
-  background: #713b55;
+  border-color: var(--primary);
+  background: var(--primary);
   color: #fff;
 }
 

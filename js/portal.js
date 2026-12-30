@@ -13,7 +13,7 @@ import {
   stopPushNotificationSession,
 } from "./push-notifications.js";
 import { logout } from "./auth.js";
-import { attachImageFallback } from "./utils.js";
+import { attachImageFallback, showToast } from "./utils.js";
 import { initRoleAssistant } from "./role-assistant.js";
 
 const portalLinks = {};
@@ -157,6 +157,9 @@ export function initPortal(role) {
         activeNotificationUid = user.uid;
         startNotificationCenter(user);
         startPushNotificationSession(user, profile.role);
+        if (profile.uid === user.uid && ["customer", "tailor"].includes(role)) {
+          setupPortalThemePreference(user.uid);
+        }
         if (profile.uid === user.uid) initRoleAssistant(profile.role, user.uid);
       }
     }
@@ -272,6 +275,7 @@ function setupCustomerPortalShell() {
         <div class="portal-profile-dropdown" hidden>
           <a href="/customer/profile.html"><i data-lucide="user-round"></i>My Profile</a>
           <a href="/customer/notifications.html"><i data-lucide="bell"></i>Notifications</a>
+          ${themeToggleMarkup()}
           <button data-logout type="button"><i data-lucide="log-out"></i>Log out</button>
         </div>
       </div>
@@ -324,6 +328,7 @@ function setupTailorPortalShell() {
           <a href="/tailor/profile.html"><i data-lucide="store"></i>My Profile</a>
           <a href="/tailor/verification.html"><i data-lucide="badge-check"></i>Verification</a>
           <a href="/tailor/notifications.html"><i data-lucide="bell"></i>Notifications</a>
+          ${themeToggleMarkup()}
           <button data-logout type="button"><i data-lucide="log-out"></i>Log out</button>
         </div>
       </div>
@@ -406,6 +411,63 @@ function notificationMenuMarkup(role) {
       </section>
     </div>
   `;
+}
+
+function themeToggleMarkup() {
+  return `
+    <div class="portal-theme-setting-wrap">
+      <label class="sewing-toggle-setting portal-theme-setting">
+        <input class="sewing-toggle-input" type="checkbox" role="switch" data-portal-theme-toggle aria-label="Dark theme">
+        <span class="sewing-toggle-track" aria-hidden="true"><span class="sewing-toggle-thumb"></span></span>
+        <span class="sewing-toggle-label">Dark theme</span>
+      </label>
+      <span class="portal-theme-setting-status" data-portal-theme-status role="status" aria-live="polite">Saved on this browser.</span>
+    </div>
+  `;
+}
+
+function setupPortalThemePreference(uid) {
+  const toggle = document.querySelector("[data-portal-theme-toggle]");
+  const status = document.querySelector("[data-portal-theme-status]");
+  if (!toggle || auth.currentUser?.uid !== uid) return;
+  const key = `stitchhub:theme:${uid}`;
+  const applyTheme = (enabled) => {
+    toggle.checked = enabled;
+    toggle.setAttribute("aria-checked", String(enabled));
+    if (enabled) document.documentElement.dataset.stitchhubTheme = "dark";
+    else delete document.documentElement.dataset.stitchhubTheme;
+  };
+
+  try {
+    applyTheme(localStorage.getItem(key) === "dark");
+  } catch (error) {
+    console.error("The saved portal theme could not be read.", error);
+    toggle.disabled = true;
+    if (status) status.textContent = "Theme preference storage is unavailable.";
+    return;
+  }
+
+  if (toggle.dataset.preferenceBound) return;
+  toggle.dataset.preferenceBound = "true";
+  toggle.addEventListener("change", () => {
+    const enabled = toggle.checked;
+    toggle.disabled = true;
+    try {
+      if (auth.currentUser?.uid !== uid) {
+        throw new Error("Sign in again before changing your theme preference.");
+      }
+      localStorage.setItem(key, enabled ? "dark" : "light");
+      applyTheme(enabled);
+      if (status) status.textContent = `Dark theme ${enabled ? "on" : "off"} for this browser.`;
+    } catch (error) {
+      applyTheme(!enabled);
+      console.error("The portal theme preference could not be saved.", error);
+      if (status) status.textContent = error.message || "The theme preference could not be saved.";
+      showToast(error.message || "The theme preference could not be saved.", "error");
+    } finally {
+      toggle.disabled = false;
+    }
+  });
 }
 
 function setupNotificationDropdown(role) {

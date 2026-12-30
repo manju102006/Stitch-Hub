@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./css/theme.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
-<body class="auth-page" data-auth-redirect="true">
+<body class="auth-page auth-login-page" data-auth-redirect="true">
   <main class="auth-layout">
     <aside class="auth-art" aria-label="StitchHub tailoring studio">
 </aside>
@@ -19,7 +19,7 @@
         <h2>Log in to your account</h2><p>Continue managing bookings, orders and tailoring services.</p>
         <form id="login-form" novalidate>
           <div class="field"><label for="login-email">Email address</label><input id="login-email" name="email" type="email" autocomplete="email" required></div>
-          <div class="field"><label for="login-password">Password</label><div class="password-wrap"><input id="login-password" name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-target="login-password" aria-label="Show password"><i data-lucide="eye"></i></button></div></div>
+          <div class="field"><label for="login-password">Password</label><div class="password-wrap"><input id="login-password" name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-target="login-password" aria-label="Show password" aria-pressed="false"><i data-lucide="eye"></i></button></div></div>
           <div class="auth-options"><span>Secure Firebase login</span><a href="./forgot-password.html">Forgot password?</a></div>
           <button class="btn btn-primary btn-block" type="submit">Log in <i data-lucide="arrow-right"></i></button>
         </form>

@@ -48,7 +48,7 @@ npm run test:notifications-emulator
 npm run test:admin-emulator
 ```
 
-Run the local Auth, Firestore and Functions emulators with `firebase emulators:start --only auth,firestore,functions`. The current frontend config does not automatically connect to emulators; use a dedicated Firebase test project or configure emulator connections before testing in a browser.
+By default, browser pages—including pages served from `localhost`—use the Firebase project configured in `js/firebase-config.js`. Local signup, booking, and payment actions can therefore write to that project. To use the local Auth, Firestore, and Functions emulators instead, start them with `firebase emulators:start --only auth,firestore,functions`, then set `localStorage.setItem("stitchhub.useFirebaseEmulators", "true")` in the local site's browser console and reload. Remove the setting with `localStorage.removeItem("stitchhub.useFirebaseEmulators")` to return to the configured Firebase project. Emulator data is separate from production data.
 
 Deploy the notification triggers and secure Firestore rules/indexes, then publish the portal and service worker:
 
@@ -143,7 +143,7 @@ Firebase emulator details:
 - Hosting: `http://127.0.0.1:5000`
 - Emulator UI: the URL printed by Firebase CLI
 
-The current frontend Firebase configuration connects to the configured Firebase project; it does not automatically connect to Auth/Firestore emulators. For the signup/login steps below, use a dedicated Firebase test project (recommended) or configure emulator connections before entering test accounts. Do not test with production customer data.
+The frontend uses the configured Firebase project unless the local emulator opt-in is enabled. For signup/login tests that create or modify accounts, use the Auth emulator or a dedicated Firebase test project; do not test with production customer data.
 
 ## 4. Deploy Firestore rules and hosting
 

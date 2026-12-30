@@ -35,7 +35,10 @@ import {
   markNotificationRead,
   subscribeToNotifications,
 } from "./notifications.js";
-import { enablePushNotifications } from "./push-notifications.js";
+import {
+  getPushNotificationPreference,
+  setPushNotificationPreference,
+} from "./push-notifications.js";
 import { notificationDestination } from "./notification-destinations.mjs";
 import {
   renderBookingDetails,
@@ -805,7 +808,7 @@ async function loadNotifications(uid) {
   }
   const container = content();
   const role = document.body.dataset.portalPage.split("-")[0];
-  container.innerHTML = notificationFeedMarkup(role);
+  container.innerHTML = notificationFeedMarkup(role, uid);
   bindNotificationFeed(container, container.querySelector("[data-notification-feed]"), role);
   setPageStatus("Loading notifications...");
 }
@@ -1013,7 +1016,11 @@ async function loadTailorAvailability(uid) {
         <div class="weekly-schedule-head" aria-hidden="true"><span>Day</span><span>Opening</span><span>Closing</span><span>Break starts</span><span>Break ends</span></div>
         <div>${weekdays.map((day) => `
           <div class="weekly-schedule-row">
-            <label class="day-toggle"><input type="checkbox" name="enabled_${day}" ${schedule[day].enabled ? "checked" : ""}><span>${day}</span></label>
+            <label class="day-toggle">
+              <input class="sewing-toggle-input" type="checkbox" role="switch" name="enabled_${day}" aria-label="${day} working day" ${schedule[day].enabled ? "checked" : ""}>
+              <span class="sewing-toggle-track" aria-hidden="true"><span class="sewing-toggle-thumb"></span></span>
+              <span class="day-toggle-label">${day}</span>
+            </label>
             <label class="schedule-time-label"><span>Opening</span><input type="time" name="${day}_start" value="${escapeHtml(schedule[day].startTime)}"></label>
             <label class="schedule-time-label"><span>Closing</span><input type="time" name="${day}_end" value="${escapeHtml(schedule[day].endTime)}"></label>
             <label class="schedule-time-label"><span>Break starts</span><input type="time" name="${day}_breakStart" value="${escapeHtml(schedule[day].breakStart)}"></label>
@@ -2362,9 +2369,16 @@ async function loadAdminNotifications() {
   setPageStatus("Announcements are stored as individual recipient notifications. Your admin alerts update in real time.");
 }
 
-function notificationFeedMarkup(role) {
+function notificationFeedMarkup(role, uid = auth.currentUser?.uid) {
   const pushControl = ["customer", "tailor", "admin"].includes(role)
-    ? `<div class="portal-notification-push"><button class="btn btn-secondary" type="button" data-enable-push>Enable Browser Notifications</button><span data-push-status role="status" aria-live="polite">Browser push is optional.</span></div>`
+    ? `<div class="portal-notification-push">
+        <label class="sewing-toggle-setting">
+          <input class="sewing-toggle-input" type="checkbox" role="switch" data-push-preference aria-label="Browser push notifications" aria-describedby="pushNotificationStatus" ${getPushNotificationPreference(uid) ? "checked" : ""}>
+          <span class="sewing-toggle-track" aria-hidden="true"><span class="sewing-toggle-thumb"></span></span>
+          <span class="sewing-toggle-label">Browser push notifications</span>
+        </label>
+        <span id="pushNotificationStatus" data-push-status role="status" aria-live="polite">${getPushNotificationPreference(uid) ? "On for this browser." : "Off for this browser. Enable browser permission to turn it on."}</span>
+      </div>`
     : "";
   return `${pushControl}<div class="portal-notification-toolbar"><span data-unread-summary>Loading unread count…</span><button class="btn btn-secondary" type="button" data-mark-all-notifications hidden>Mark all as read</button></div><div data-notification-error class="portal-notification-error" role="alert" hidden></div><div class="portal-notification-list" data-notification-feed aria-live="polite"></div><div class="portal-notification-pagination"><button class="btn btn-secondary" type="button" data-load-more-notifications hidden>Load more notifications</button><span data-notification-pagination-status role="status" aria-live="polite"></span></div>`;
 }
@@ -2416,22 +2430,6 @@ function bindNotificationFeed(container, feed, role) {
     else setPageStatus(`${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}.`);
   });
   container.onclick = async (event) => {
-    const pushButton = event.target.closest("[data-enable-push]");
-    if (pushButton) {
-      const status = container.querySelector("[data-push-status]");
-      setButtonLoading(pushButton, true, "Enabling");
-      try {
-        await enablePushNotifications(role);
-        if (status) status.textContent = "Browser notifications are enabled on this device.";
-        showToast("Browser notifications enabled.", "success");
-      } catch (error) {
-        if (status) status.textContent = error.message || "Browser notifications could not be enabled.";
-        showToast(error.message || "Browser notifications could not be enabled.", "error");
-      } finally {
-        setButtonLoading(pushButton, false);
-      }
-      return;
-    }
     const loadMoreButton = event.target.closest("[data-load-more-notifications]");
     if (loadMoreButton) {
       try {
@@ -2464,6 +2462,30 @@ function bindNotificationFeed(container, feed, role) {
       showToast(error.message || "Notification could not be updated.", "error");
     } finally {
       setButtonLoading(readButton, false);
+    }
+  };
+  container.onchange = async (event) => {
+    const toggle = event.target.closest("[data-push-preference]");
+    if (!toggle) return;
+    const wasEnabled = !toggle.checked;
+    const status = container.querySelector("[data-push-status]");
+    toggle.disabled = true;
+    toggle.setAttribute("aria-busy", "true");
+    if (status) status.textContent = "Saving browser notification preference…";
+    try {
+      await setPushNotificationPreference(auth.currentUser?.uid, role, toggle.checked);
+      toggle.checked = getPushNotificationPreference(auth.currentUser?.uid);
+      if (status) status.textContent = toggle.checked
+        ? "On for this browser."
+        : "Off for this browser.";
+      showToast(`Browser notifications ${toggle.checked ? "enabled" : "disabled"} for this browser.`, "success");
+    } catch (error) {
+      toggle.checked = wasEnabled;
+      if (status) status.textContent = error.message || "Browser notification preference could not be saved.";
+      showToast(error.message || "Browser notification preference could not be saved.", "error");
+    } finally {
+      toggle.disabled = false;
+      toggle.removeAttribute("aria-busy");
     }
   };
   window.addEventListener("pagehide", () => unsubscribe?.(), { once: true });
