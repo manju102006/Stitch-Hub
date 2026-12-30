@@ -1,6 +1,16 @@
 const ALLOWED_ORIGINS = new Set([
+  // Production website
   "https://stitch-hub-7890a.web.app",
+
+  // Local development - Live Server
+  "http://127.0.0.1:5500",
+  "http://localhost:5500",
+
+  // Other local development ports
   "http://127.0.0.1:4173",
+  "http://localhost:4173",
+  "http://127.0.0.1:5000",
+  "http://localhost:5000",
 ]);
 const AI_MODEL = "@cf/google/gemma-4-26b-a4b-it-external";
 const AI_TIMEOUT_MS = 45000;
@@ -11,9 +21,12 @@ const MAX_HISTORY_MESSAGE_CHARACTERS = 4000;
 const MAX_HISTORY_TOTAL_CHARACTERS = 24000;
 
 const PERSONA_GUIDANCE = Object.freeze({
-  customer: "Help customers with general guidance about finding tailors, bookings, measurements, designs, wishlists, quotations, payments, order tracking, and profiles.",
-  tailor: "Help tailors with general guidance about booking requests, orders, customer-provided measurements, quotations, payments, availability, services, business profiles, and verification.",
-  admin: "Help administrators with general guidance about customer and tailor management, verification workflows, booking monitoring, payment review, reports, complaints, and platform management.",
+  customer:
+    "Help customers with general guidance about finding tailors, bookings, measurements, designs, wishlists, quotations, payments, order tracking, and profiles.",
+  tailor:
+    "Help tailors with general guidance about booking requests, orders, customer-provided measurements, quotations, payments, availability, services, business profiles, and verification.",
+  admin:
+    "Help administrators with general guidance about customer and tailor management, verification workflows, booking monitoring, payment review, reports, complaints, and platform management.",
 });
 
 const SYSTEM_INSTRUCTIONS = [
@@ -32,17 +45,25 @@ export default {
     const origin = request.headers.get("Origin");
 
     if (origin && !ALLOWED_ORIGINS.has(origin)) {
-      return jsonResponse(request, {
-        success: false,
-        error: "Origin not allowed.",
-      }, 403);
+      return jsonResponse(
+        request,
+        {
+          success: false,
+          error: "Origin not allowed.",
+        },
+        403,
+      );
     }
 
     if (url.pathname === "/chat" && !origin) {
-      return jsonResponse(request, {
-        success: false,
-        error: "An allowed Origin header is required.",
-      }, 403);
+      return jsonResponse(
+        request,
+        {
+          success: false,
+          error: "An allowed Origin header is required.",
+        },
+        403,
+      );
     }
 
     if (request.method === "OPTIONS") {
@@ -73,38 +94,49 @@ export default {
       return handleChat(request, env);
     }
 
-    return jsonResponse(request, {
-      success: false,
-      message: "Route not found.",
-    }, 404);
+    return jsonResponse(
+      request,
+      {
+        success: false,
+        message: "Route not found.",
+      },
+      404,
+    );
   },
 };
 
 async function handleAiTest(request, env) {
   if (!env.AI) {
-    return jsonResponse(request, {
-      success: false,
-      error: "Workers AI binding AI is missing.",
-    }, 500);
+    return jsonResponse(
+      request,
+      {
+        success: false,
+        error: "Workers AI binding AI is missing.",
+      },
+      500,
+    );
   }
 
   try {
-    const result = await runWithTimeout(env.AI.run(AI_MODEL, {
-      messages: [
-        {
-          role: "system",
-          content: "You are the StitchHub AI assistant. Reply briefly.",
+    const result = await runWithTimeout(
+      env.AI.run(AI_MODEL, {
+        messages: [
+          {
+            role: "system",
+            content: "You are the StitchHub AI assistant. Reply briefly.",
+          },
+          {
+            role: "user",
+            content:
+              "Introduce yourself and explain how you can help with tailoring.",
+          },
+        ],
+        chat_template_kwargs: {
+          enable_thinking: false,
         },
-        {
-          role: "user",
-          content: "Introduce yourself and explain how you can help with tailoring.",
-        },
-      ],
-      chat_template_kwargs: {
-        enable_thinking: false,
-      },
-      max_tokens: 256,
-    }));
+        max_tokens: 256,
+      }),
+    );
 
     return jsonResponse(request, {
       success: true,
@@ -113,13 +145,17 @@ async function handleAiTest(request, env) {
     });
   } catch (error) {
     console.error("Workers AI test error:", error);
-    return jsonResponse(request, {
-      success: false,
-      error: "AI request failed. Check Worker logs.",
-      details: error instanceof Error ? error.message : "Unknown AI error.",
-    }, error instanceof Error && error.message === "AI request timed out."
-      ? 504
-      : 500);
+    return jsonResponse(
+      request,
+      {
+        success: false,
+        error: "AI request failed. Check Worker logs.",
+        details: error instanceof Error ? error.message : "Unknown AI error.",
+      },
+      error instanceof Error && error.message === "AI request timed out."
+        ? 504
+        : 500,
+    );
   }
 }
 
@@ -130,20 +166,29 @@ async function handleChat(request, env) {
     validateChatInput(input);
   } catch (error) {
     const status = Number.isInteger(error?.status) ? error.status : 400;
-    const message = status === 400 || status === 413 || status === 415
-      ? error.message
-      : "The request could not be processed.";
-    return jsonResponse(request, {
-      success: false,
-      error: message,
-    }, status);
+    const message =
+      status === 400 || status === 413 || status === 415
+        ? error.message
+        : "The request could not be processed.";
+    return jsonResponse(
+      request,
+      {
+        success: false,
+        error: message,
+      },
+      status,
+    );
   }
 
   if (!env.AI) {
-    return jsonResponse(request, {
-      success: false,
-      error: "Workers AI binding AI is missing.",
-    }, 503);
+    return jsonResponse(
+      request,
+      {
+        success: false,
+        error: "Workers AI binding AI is missing.",
+      },
+      503,
+    );
   }
 
   const messages = [
@@ -159,18 +204,44 @@ async function handleChat(request, env) {
   ];
 
   try {
-    const result = await runWithTimeout(env.AI.run(AI_MODEL, {
-      messages,
-      chat_template_kwargs: {
-        enable_thinking: false,
-      },
-      max_tokens: 512,
-    }));
-    const reply = typeof result?.response === "string" ? result.response.trim() : "";
+    const result = await runWithTimeout(
+      env.AI.run(AI_MODEL, {
+        messages,
+        chat_template_kwargs: {
+          enable_thinking: false,
+        },
+        max_tokens: 512,
+      }),
+    );
+        console.log("AI RESPONSE DIAGNOSTIC:", {
+          resultType: typeof result,
+          resultKeys:
+            result && typeof result === "object" ? Object.keys(result) : [],
+          responseType: typeof result?.response,
+          responseIsEmpty:
+            typeof result?.response === "string"
+              ? !result.response.trim()
+              : null,
+        });
 
-    if (!reply) {
-      throw new Error("Workers AI returned an empty or invalid response.");
-    }
+        const reply = (
+          typeof result?.response === "string"
+            ? result.response
+            : typeof result?.choices?.[0]?.message?.content === "string"
+              ? result.choices[0].message.content
+              : typeof result?.choices?.[0]?.text === "string"
+                ? result.choices[0].text
+                : ""
+        ).trim();
+
+        if (!reply) {
+          console.error("AI response format:", {
+            keys: Object.keys(result || {}),
+            choices: result?.choices?.length || 0,
+          });
+
+          throw new Error("Workers AI returned an empty or invalid response.");
+        }
 
     return jsonResponse(request, {
       success: true,
@@ -178,13 +249,18 @@ async function handleChat(request, env) {
     });
   } catch (error) {
     console.error("Workers AI chat error:", error);
-    const timedOut = error instanceof Error && error.message === "AI request timed out.";
-    return jsonResponse(request, {
-      success: false,
-      error: timedOut
-        ? "The assistant timed out. Please try again."
-        : "The assistant is temporarily unavailable. Please try again.",
-    }, timedOut ? 504 : 502);
+    const timedOut =
+      error instanceof Error && error.message === "AI request timed out.";
+    return jsonResponse(
+      request,
+      {
+        success: false,
+        error: timedOut
+          ? "The assistant timed out. Please try again."
+          : "The assistant is temporarily unavailable. Please try again.",
+      },
+      timedOut ? 504 : 502,
+    );
   }
 }
 
@@ -249,7 +325,10 @@ async function readJsonBody(request) {
 }
 
 function validateChatInput(input) {
-  if (typeof input.persona !== "string" || !Object.hasOwn(PERSONA_GUIDANCE, input.persona)) {
+  if (
+    typeof input.persona !== "string" ||
+    !Object.hasOwn(PERSONA_GUIDANCE, input.persona)
+  ) {
     throw httpError(400, "persona must be customer, tailor, or admin.");
   }
 
@@ -257,14 +336,20 @@ function validateChatInput(input) {
     throw httpError(400, "A non-empty message is required.");
   }
   if (input.message.length > MAX_MESSAGE_CHARACTERS) {
-    throw httpError(400, `message must be ${MAX_MESSAGE_CHARACTERS} characters or fewer.`);
+    throw httpError(
+      400,
+      `message must be ${MAX_MESSAGE_CHARACTERS} characters or fewer.`,
+    );
   }
 
   if (!Array.isArray(input.history)) {
     throw httpError(400, "history must be an array.");
   }
   if (input.history.length > MAX_HISTORY_MESSAGES) {
-    throw httpError(400, `history must contain no more than ${MAX_HISTORY_MESSAGES} messages.`);
+    throw httpError(
+      400,
+      `history must contain no more than ${MAX_HISTORY_MESSAGES} messages.`,
+    );
   }
 
   let historyCharacters = 0;
@@ -279,7 +364,10 @@ function validateChatInput(input) {
       throw httpError(400, "Each history item must have non-empty content.");
     }
     if (entry.content.length > MAX_HISTORY_MESSAGE_CHARACTERS) {
-      throw httpError(400, `Each history message must be ${MAX_HISTORY_MESSAGE_CHARACTERS} characters or fewer.`);
+      throw httpError(
+        400,
+        `Each history message must be ${MAX_HISTORY_MESSAGE_CHARACTERS} characters or fewer.`,
+      );
     }
 
     historyCharacters += entry.content.length;
@@ -303,7 +391,10 @@ async function runWithTimeout(promise) {
     return await Promise.race([
       promise,
       new Promise((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error("AI request timed out.")), AI_TIMEOUT_MS);
+        timeoutId = setTimeout(
+          () => reject(new Error("AI request timed out.")),
+          AI_TIMEOUT_MS,
+        );
       }),
     ]);
   } finally {
@@ -321,7 +412,11 @@ function handlePreflight(request) {
   }
 
   const requestedMethod = request.headers.get("Access-Control-Request-Method");
-  if (requestedMethod && requestedMethod !== "GET" && requestedMethod !== "POST") {
+  if (
+    requestedMethod &&
+    requestedMethod !== "GET" &&
+    requestedMethod !== "POST"
+  ) {
     return new Response(null, {
       status: 405,
       headers: {
@@ -331,7 +426,9 @@ function handlePreflight(request) {
     });
   }
 
-  const requestedHeaders = (request.headers.get("Access-Control-Request-Headers") || "")
+  const requestedHeaders = (
+    request.headers.get("Access-Control-Request-Headers") || ""
+  )
     .split(",")
     .map((header) => header.trim().toLowerCase())
     .filter(Boolean);
@@ -354,10 +451,15 @@ function handlePreflight(request) {
 }
 
 function methodNotAllowed(request, allow) {
-  return jsonResponse(request, {
-    success: false,
-    error: "Method not allowed.",
-  }, 405, { Allow: allow });
+  return jsonResponse(
+    request,
+    {
+      success: false,
+      error: "Method not allowed.",
+    },
+    405,
+    { Allow: allow },
+  );
 }
 
 function jsonResponse(request, body, status = 200, additionalHeaders = {}) {
