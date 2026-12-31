@@ -32,7 +32,7 @@ body[data-page="home"]{--ivory-c:#F7F1E8;--wine:#541C32;--gold:#C6A15B;--ink:#25
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 .scene{position:absolute;inset:0;background:radial-gradient(100% 80% at 70% 30%,#6d2642,#25101a);opacity:0}
 .scene:first-child{opacity:1}
-.scene>video{opacity:0}
+.scene>video{opacity:0;transition:opacity .3s ease}
 .scene>video.ready{opacity:1}
 .scene-text{position:absolute;z-index:1;left:max(24px,calc((100% - 1180px)/2));right:24px;bottom:12vh;color:#F7F1E8}
 [data-page="home"] .scene-text h2{color:inherit;max-width:14ch;margin:0 0 10px}
@@ -66,6 +66,7 @@ body[data-page="home"]{--ivory-c:#F7F1E8;--wine:#541C32;--gold:#C6A15B;--ink:#25
   .story{height:auto}.stage{position:static;height:auto;overflow:visible}
   .scene,.scene:first-child{position:relative;height:70svh;opacity:1}
   .scene>video,.thread{display:none}
+  .scene>video{transition:none}
   [data-page="home"] .look img{transition:none}
 }
 /* Gold accents keep the logo mark and Join button visible on burgundy */

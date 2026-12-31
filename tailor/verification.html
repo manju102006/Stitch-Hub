@@ -15,6 +15,10 @@
 
   <style>
     .verification-wrap {
+      --step-burgundy: #4B1428;
+      --step-cream: #F5F0E6;
+      --step-gold: #C5A36A;
+      --step-brown: #35251F;
       max-width: 1000px;
       margin: 25px auto;
       background: #f7f7fa;
@@ -23,50 +27,127 @@
     }
 
     .stepper {
-      display: flex;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       position: relative;
-      margin: 10px auto 45px;
-      max-width: 700px;
+      margin: 10px auto 0;
+      max-width: 740px;
     }
 
     .stepper::before {
       content: "";
       position: absolute;
-      top: 15px;
-      left: 12%;
-      right: 12%;
-      height: 3px;
-      background: #d4d4dc;
+      top: 24px;
+      left: 12.5%;
+      right: 12.5%;
+      height: 1px;
+      background: #D8CBB4;
       z-index: 0;
     }
 
     .step {
+      min-width: 0;
       z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      color: var(--step-brown);
       text-align: center;
-      color: #777;
-      flex: 1;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.2;
     }
 
-    .step-number {
-      width: 30px;
-      height: 30px;
+    .step-icon-wrap {
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
-      background: #85858f;
-      color: white;
+      border: 1px solid #D8CBB4;
+      background: var(--step-cream);
+      color: var(--step-brown);
       display: grid;
       place-items: center;
-      margin: 12px auto 8px;
+      transition: background-color .25s ease, border-color .25s ease, color .25s ease, transform .25s ease;
+    }
+
+    .step-icon-wrap i {
+      width: 19px;
+      height: 19px;
+    }
+
+    .step-check {
+      display: none;
+    }
+
+    .step.active {
+      color: var(--step-burgundy);
+    }
+
+    .step.active .step-icon-wrap {
+      background: var(--step-burgundy);
+      border-color: var(--step-burgundy);
+      color: var(--step-cream);
+      transform: translateY(-2px);
+    }
+
+    .step.completed .step-icon-wrap {
+      border-color: var(--step-gold);
+      background: var(--step-cream);
+      color: var(--step-gold);
+    }
+
+    .step.completed .step-icon {
+      display: none;
+    }
+
+    .step.completed .step-check {
+      display: block;
+    }
+
+    .step-progress {
+      max-width: 740px;
+      margin: 24px auto 42px;
+      color: var(--step-brown);
+    }
+
+    .step-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
       font-weight: 600;
     }
 
-    .step.active, .step.completed {
-      color: #6846ed;
+    .step-progress-percent {
+      color: var(--step-brown);
     }
 
-    .step.active .step-number,
-    .step.completed .step-number {
-      background: #6846ed;
+    .step-progress-track {
+      height: 4px;
+      margin-top: 9px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #E8DFD0;
+    }
+
+    .step-progress-fill {
+      display: block;
+      width: 25%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--step-burgundy);
+      transition: width .3s ease;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .step-icon-wrap, .step-progress-fill {
+        transition: none;
+      }
+
+      .step.active .step-icon-wrap {
+        transform: none;
+      }
     }
 
     .step-panel {
@@ -266,11 +347,25 @@
       }
 
       .stepper {
-        margin-bottom: 30px;
+        margin-top: 4px;
       }
 
       .step {
-        font-size: 12px;
+        gap: 7px;
+        font-size: 11px;
+      }
+
+      .step-icon-wrap {
+        width: 42px;
+        height: 42px;
+      }
+
+      .stepper::before {
+        top: 21px;
+      }
+
+      .step-progress {
+        margin: 20px auto 30px;
       }
 
       .step-panel h2 {
@@ -319,29 +414,37 @@
     <div class="portal-content">
       <div class="verification-wrap">
 
-        <div class="stepper">
-          <div class="step active" data-step-indicator="0">
-            <strong>Step 1</strong>
-            <div class="step-number">1</div>
-            Personal
+        <div class="stepper" role="group" aria-label="Tailor verification steps">
+          <div class="step active" data-step-indicator="0" aria-current="step">
+            <span class="step-icon-wrap"><i class="step-icon" data-lucide="user-round" aria-hidden="true"></i><i class="step-check" data-lucide="check" aria-hidden="true"></i></span>
+            <span>Personal</span>
           </div>
 
           <div class="step" data-step-indicator="1">
-            <strong>Step 2</strong>
-            <div class="step-number">2</div>
-            Business
+            <span class="step-icon-wrap"><i class="step-icon" data-lucide="store" aria-hidden="true"></i><i class="step-check" data-lucide="check" aria-hidden="true"></i></span>
+            <span>Business</span>
           </div>
 
           <div class="step" data-step-indicator="2">
-            <strong>Step 3</strong>
-            <div class="step-number">3</div>
-            Professional
+            <span class="step-icon-wrap"><i class="step-icon" data-lucide="scissors" aria-hidden="true"></i><i class="step-check" data-lucide="check" aria-hidden="true"></i></span>
+            <span>Professional</span>
           </div>
 
           <div class="step" data-step-indicator="3">
-            <strong>Step 4</strong>
-            <div class="step-number">4</div>
-            Address
+            <span class="step-icon-wrap"><i class="step-icon" data-lucide="map-pin" aria-hidden="true"></i><i class="step-check" data-lucide="check" aria-hidden="true"></i></span>
+            <span>Address</span>
+          </div>
+        </div>
+
+        <div class="step-progress">
+          <div class="step-progress-meta">
+            <span id="step-progress-label">Step 1 of 4</span>
+            <span class="step-progress-percent" id="step-progress-percent">25% complete</span>
+          </div>
+          <div class="step-progress-track" id="step-progress" role="progressbar"
+            aria-label="Verification progress" aria-valuemin="0" aria-valuemax="100"
+            aria-valuenow="25" aria-valuetext="Step 1 of 4, 25% complete">
+            <span class="step-progress-fill" id="step-progress-fill"></span>
           </div>
         </div>
 

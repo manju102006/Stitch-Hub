@@ -179,16 +179,31 @@ function renderRecentActivity(users, bookings, applications) {
   const container = document.querySelector("#admin-recent-activity");
   if (!container) return;
   const activities = [
-    ...users.map((entry) => ({ kind: `${entry.role || "User"} registered`, detail: entry.fullName || entry.email || entry.id, date: timestampValue(entry.createdAt)?.getTime() || 0 })),
-    ...bookings.map((entry) => ({ kind: `Booking ${entry.status || "received"}`, detail: `${entry.dressType || "Garment"} · ${entry.id}`, date: timestampValue(entry.createdAt)?.getTime() || 0 })),
-    ...applications.map((entry) => ({ kind: `Verification ${entry.verificationStatus || "updated"}`, detail: entry.id, date: timestampValue(entry.updatedAt || entry.createdAt)?.getTime() || 0 })),
-  ].sort((left, right) => right.date - left.date).slice(0, 8);
+    ...users
+      .filter((entry) => entry.role === "customer" || entry.role === "tailor")
+      .map((entry) => ({
+        kind: `${entry.role === "customer" ? "Customer" : "Tailor"} registered`,
+        detail: entry.fullName || entry.email || entry.id,
+        timestamp: timestampValue(entry.createdAt),
+      })),
+    ...bookings.map((entry) => ({
+      kind: `Booking ${entry.status || "received"}`,
+      detail: `${entry.dressType || "Garment"} · ${entry.id}`,
+      timestamp: timestampValue(entry.updatedAt || entry.createdAt),
+    })),
+    ...applications.map((entry) => ({
+      kind: `Verification ${entry.verificationStatus || "updated"}`,
+      detail: entry.id,
+      timestamp: timestampValue(entry.updatedAt || entry.createdAt),
+    })),
+  ].sort((left, right) => (right.timestamp?.getTime() || 0) - (left.timestamp?.getTime() || 0)).slice(0, 8);
+  const dateFormatter = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
   container.innerHTML = activities.length
     ? activities.map((entry) => `
       <article class="portal-page-card">
         <h2>${escapeHtml(entry.kind)}</h2>
         <p>${escapeHtml(entry.detail)}</p>
-        <small>${entry.date ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(entry.date)) : "Date unavailable"}</small>
+        <small>${entry.timestamp ? dateFormatter.format(entry.timestamp) : "Date unavailable"}</small>
       </article>
     `).join("")
     : `<div class="portal-page-empty">No recent platform activity.</div>`;

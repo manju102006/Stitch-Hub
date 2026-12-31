@@ -23,11 +23,34 @@
     if (!video || video.src || saveData) return;
     const fail = () => video.remove(); // poster image underneath becomes the scene
     video.addEventListener("error", fail, { once: true });
-    video.addEventListener("loadeddata", () => { video.classList.add("ready"); request(); }, { once: true });
-    video.addEventListener("seeked", request);
+    video.addEventListener("playing", () => { video.classList.add("ready"); request(); }, { once: true });
+    video.autoplay = false;
     video.preload = "auto";
     video.src = scene.dataset.video;
     video.load();
+    request();
+  }
+
+  function setPlayback(video, shouldPlay) {
+    if (shouldPlay) {
+      video.autoplay = true;
+      if (video.paused && !["blocked", "playing", "failed"].includes(video.dataset.playState)) {
+        video.dataset.playState = "playing";
+        video.play().catch((error) => {
+          if (error.name === "NotAllowedError") video.dataset.playState = "blocked";
+          else if (error.name === "AbortError") video.dataset.playState = "failed";
+          else {
+            video.dataset.playState = "failed";
+            console.warn("Homepage scene video could not play.", error);
+          }
+        });
+      }
+      return;
+    }
+
+    video.autoplay = false;
+    video.dataset.playState = "";
+    if (!video.paused) video.pause();
   }
 
   function measure() {
@@ -60,23 +83,21 @@
       scene.querySelector(".scene-text").style.opacity =
         i === index ? 1 - clamp(mix * 2) : i === index + 1 ? clamp(mix * 2 - 1) : 0;
       const video = scene.querySelector("video");
-      if (!opacity || !video?.duration || video.seeking) return;
-      const progress = i === index ? clamp(local / 0.85) : 0;
-      const time = progress * Math.max(0, video.duration - 0.05);
-      if (Math.abs(video.currentTime - time) > 0.03) video.currentTime = time;
+      if (video) setPlayback(video, Boolean(video.src) && opacity > 0);
     });
     thread.style.transform = `scaleX(${current / scenes.length})`;
     if (current !== target) request();
   }
 
-  // iOS needs a user gesture before it will decode frames for seeking.
-  addEventListener("touchstart", () => {
-    story.querySelectorAll("video[src]").forEach((v) => v.play()?.then(() => v.pause()).catch(() => {}));
-  }, { once: true, passive: true });
-
   addEventListener("scroll", measure, { passive: true });
   addEventListener("resize", measure);
   reduced.addEventListener("change", () => {
+    if (isStatic()) {
+      scenes.forEach((scene) => {
+        const video = scene.querySelector("video");
+        if (video) setPlayback(video, false);
+      });
+    }
     scenes.forEach((s) => s.querySelectorAll("[style], .scene-text").forEach((e) => e.removeAttribute("style")));
     scenes.forEach((s) => s.removeAttribute("style"));
     measure();

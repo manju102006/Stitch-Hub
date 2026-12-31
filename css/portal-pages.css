@@ -140,3 +140,58 @@
   .availability-toolbar { position:static; }
   .availability-toolbar .btn { width:100%; }
 }
+
+#admin-recent-activity {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#admin-recent-activity .portal-page-card {
+  display: flex;
+  height: 110px;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 11px 12px;
+}
+
+#admin-recent-activity .portal-page-card h2,
+#admin-recent-activity .portal-page-card p,
+#admin-recent-activity .portal-page-card small {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#admin-recent-activity .portal-page-card h2 {
+  font-size: .92rem;
+  line-height: 1.2;
+}
+
+#admin-recent-activity .portal-page-card p {
+  font-size: .78rem;
+  line-height: 1.25;
+}
+
+#admin-recent-activity .portal-page-card small {
+  font-size: .72rem;
+  line-height: 1.2;
+}
+
+@media(max-width:900px) {
+  #admin-recent-activity {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media(max-width:600px) {
+  #admin-recent-activity {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

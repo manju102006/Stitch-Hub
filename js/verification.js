@@ -26,6 +26,10 @@ const prevBtn = document.getElementById("prevBtn");
 const nextBtn = document.getElementById("nextBtn");
 const submitBtn = document.getElementById("submitBtn");
 const message = document.getElementById("formMessage");
+const stepProgress = document.getElementById("step-progress");
+const stepProgressFill = document.getElementById("step-progress-fill");
+const stepProgressLabel = document.getElementById("step-progress-label");
+const stepProgressPercent = document.getElementById("step-progress-percent");
 
 const portfolioInput = form.elements.portfolioPhotos;
 const portfolioBox = portfolioInput.closest(".upload-box");
@@ -79,7 +83,16 @@ function showStep(index) {
   indicators.forEach((step, i) => {
     step.classList.toggle("active", i === index);
     step.classList.toggle("completed", i < index);
+    step.setAttribute("aria-current", i === index ? "step" : "false");
   });
+
+  const completion = Math.round(((index + 1) / panels.length) * 100);
+  const progressText = `Step ${index + 1} of ${panels.length}, ${completion}% complete`;
+  stepProgress.setAttribute("aria-valuenow", completion);
+  stepProgress.setAttribute("aria-valuetext", progressText);
+  stepProgressFill.style.width = `${completion}%`;
+  stepProgressLabel.textContent = `Step ${index + 1} of ${panels.length}`;
+  stepProgressPercent.textContent = `${completion}% complete`;
 
   prevBtn.hidden = index === 0;
   nextBtn.hidden = index === 3;
