@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script src="js/site-path.js"></script>
+  <script src="./js/site-path.js"></script>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Create account — StitchHub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,7 +63,7 @@
     </section>
   </main>
   <script type="module">
-    import { setupSignupForm, setupPasswordToggles } from "js/auth.js";
+    import { setupSignupForm, setupPasswordToggles } from "./js/auth.js";
     const params = new URLSearchParams(location.search);
     if (params.get("role") === "tailor") document.querySelector("#role-tailor").checked = true;
     setupSignupForm(); setupPasswordToggles();

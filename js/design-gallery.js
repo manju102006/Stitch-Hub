@@ -169,15 +169,19 @@ if (selectedCategory) {
           console.error("Design uploader details could not be loaded:", tailorError);
         }
 
-        let imageUrl = "";
+        if (!tailor) return null;
+
+        let imageUrl = design.imageDataUrl || design.imageUrl || "";
 
         try {
           const imageId = design.imageDocumentId || design.id;
 
-          const imageSnapshot = await getDoc(doc(db, "designImages", imageId));
+          if (!imageUrl) {
+            const imageSnapshot = await getDoc(doc(db, "designImages", imageId));
 
-          if (imageSnapshot.exists()) {
-            imageUrl = imageSnapshot.data().imageDataUrl || "";
+            if (imageSnapshot.exists()) {
+              imageUrl = imageSnapshot.data().imageDataUrl || "";
+            }
           }
         } catch (imageError) {
           console.error("Design image loading error:", imageError);
@@ -193,17 +197,17 @@ if (selectedCategory) {
 
         const price = Number(design.startingPrice || 0);
         const numericPrice = Number.isFinite(price) ? price : 0;
-        const tailorName = tailor?.shopName || design.tailorName || "Tailor details unavailable";
-        const tailorLocation = [tailor?.city, tailor?.state]
+        const tailorName = tailor.shopName || design.tailorName || "Approved tailor";
+        const tailorLocation = [tailor.city, tailor.state]
           .filter(Boolean)
           .join(", ");
-        const tailorSpecializations = Array.isArray(tailor?.specializations)
+        const tailorSpecializations = Array.isArray(tailor.specializations)
           ? tailor.specializations.join(", ")
-          : tailor?.specializations || "";
+          : tailor.specializations || "";
         const bookingUrl =
           `/customer/booking.html?tailorId=${encodeURIComponent(design.tailorId)}&designId=${encodeURIComponent(design.id)}`;
         const detailsUrl = `/design-details.html?designId=${encodeURIComponent(design.id)}`;
-        const canStitch = Boolean(tailor && design.tailorId);
+        const canStitch = Boolean(design.tailorId);
 
         return `
           <article class="card design-card gallery-design-card"
@@ -256,7 +260,7 @@ if (selectedCategory) {
                 <span>Uploaded by</span>
                 <strong>${escapeHtml(tailorName)}</strong>
                 <p>${escapeHtml(tailorLocation || "Location not provided")}</p>
-                <p>${escapeHtml(tailor?.description || tailorSpecializations || "Custom tailoring professional")}</p>
+                <p>${escapeHtml(tailor.description || tailorSpecializations || "Custom tailoring professional")}</p>
               </div>
 
               <a class="btn btn-secondary" href="${detailsUrl}">
@@ -295,6 +299,9 @@ if (selectedCategory) {
 
     const renderedCards = cards.filter(Boolean);
     gallery.innerHTML = renderedCards.join("");
+    if (!renderedCards.length) {
+      gallery.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h3>No approved public designs found</h3><p>Designs from approved tailors will appear here.</p></div>`;
+    }
     gallery.querySelectorAll(".gallery-design-image-link img").forEach((image) => {
       image.addEventListener("error", () => {
         const placeholder = document.createElement("div");

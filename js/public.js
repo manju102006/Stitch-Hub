@@ -386,12 +386,17 @@ export async function setupDiscoverTailors(options = {}) {
       };
 
       tailors = tailors.filter((tailor) => {
-        const text = [tailor.shopName, tailor.city, tailor.state]
+        const nameText = String(tailor.shopName || "").toLowerCase();
+        const locationText = [
+          tailor.city,
+          tailor.state,
+          tailor.district,
+        ]
           .join(" ")
           .toLowerCase();
 
-        const matchesName = !name || text.includes(name);
-        const matchesLocation = !location || text.includes(location);
+        const matchesName = !name || nameText.includes(name);
+        const matchesLocation = !location || locationText.includes(location);
 
         // Specializations are used only for matching.
         const specializationIds = toArray(tailor.specializationIds)
@@ -447,6 +452,8 @@ export async function setupDiscoverTailors(options = {}) {
                     <span>${escapeHtml(tailor.city || tailor.state || "")}</span>
                     <span>★ ${Number(tailor.rating || 0).toFixed(1)}</span>
                   </p>
+                  <p class="tailor-specializations">${escapeHtml(toArray(tailor.specializations).join(", ") || "Specializations not listed")}</p>
+                  <p class="tailor-experience">${Number(tailor.experience || 0)} years of experience</p>
                   <a class="btn btn-secondary"
                     href="${profileBasePath}?id=${tailor.id}"
                     style="width:100%;margin-top:12px">

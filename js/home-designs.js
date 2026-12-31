@@ -66,14 +66,16 @@ export async function loadHomeLatestDesigns() {
 
         if (!tailor) return null;
 
-        let imageUrl = "";
+        let imageUrl = design.imageDataUrl || design.imageUrl || "";
 
         try {
           const imageId = design.imageDocumentId || design.id;
-          const imageSnapshot = await getDoc(doc(db, "designImages", imageId));
+          if (!imageUrl) {
+            const imageSnapshot = await getDoc(doc(db, "designImages", imageId));
 
-          if (imageSnapshot.exists()) {
-            imageUrl = imageSnapshot.data().imageDataUrl || "";
+            if (imageSnapshot.exists()) {
+              imageUrl = imageSnapshot.data().imageDataUrl || "";
+            }
           }
         } catch (imageError) {
           console.error("Could not load design image:", imageError);

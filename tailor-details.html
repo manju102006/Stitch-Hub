@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
     <head>
-  <script src="js/site-path.js"></script>
+  <script src="./js/site-path.js"></script>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Tailor profile — StitchHub</title>
@@ -30,9 +30,9 @@
     </footer>
 <script type="module">
 
-import "js/public-pages.js";
+import "./js/public-pages.js";
 
-import { auth, db, isFirebaseConfigured } from "js/firebase-config.js";
+import { auth, db, isFirebaseConfigured } from "./js/firebase-config.js";
 
 import {
   doc,
@@ -50,12 +50,12 @@ import {
   imageFallback,
   escapeHtml,
   attachImageFallback
-} from "js/utils.js";
-import { loadTailorProfilePhoto } from "js/public.js";
+} from "./js/utils.js";
+import { loadTailorProfilePhoto } from "./js/public.js";
 import {
   loadApprovedSpecializations,
   resolveSpecializationNames
-} from "js/specialization-selection.js";
+} from "./js/specialization-selection.js";
 
 const id = new URLSearchParams(location.search).get("id");
 

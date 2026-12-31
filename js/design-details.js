@@ -45,12 +45,15 @@ async function loadDesignDetails() {
       throw new Error("The tailor for this design is unavailable.");
     }
 
-    const imageSnapshot = await getDoc(
-      doc(db, "designImages", design.imageDocumentId || designId),
-    );
-    const imageUrl = imageSnapshot.exists()
-      ? imageSnapshot.data().imageDataUrl || ""
-      : "";
+    let imageUrl = design.imageDataUrl || design.imageUrl || "";
+    if (!imageUrl) {
+      const imageSnapshot = await getDoc(
+        doc(db, "designImages", design.imageDocumentId || designId),
+      );
+      imageUrl = imageSnapshot.exists()
+        ? imageSnapshot.data().imageDataUrl || ""
+        : "";
+    }
     const tailor = tailorSnapshot.data();
     const location = [tailor.city, tailor.state].filter(Boolean).join(", ");
     const parsedPrice = Number(design.startingPrice || 0);
