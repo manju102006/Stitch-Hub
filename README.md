@@ -2,6 +2,26 @@
 
 StitchHub is a professional, responsive multi-vendor tailoring marketplace built with HTML, CSS, modular JavaScript and Firebase.
 
+## GitHub Pages deployment
+
+The frontend lives at the repository root: its public HTML pages are alongside the `admin/`, `customer/`, and `tailor/` portal directories and the `css/`, `js/`, `images/`, `videos/`, and `libs/` asset directories. The `Deploy StitchHub to GitHub Pages` workflow stages only those website files. Firebase rules, Cloud Functions, the payment backend, dependencies, and local configuration are not published as Pages content.
+
+In the repository's **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. The workflow deploys on pushes to `main` and can also be started manually from the **Actions** tab. Direct page refreshes work because the site uses real `.html` files rather than client-only routes.
+
+The Pages site is available at `https://manju102006.github.io/Stitch-Hub/`. GitHub Pages serves the static frontend only; Firebase services and the existing payment backend remain separately hosted and configured. If Firebase Authentication rejects sign-in from the Pages site, add `manju102006.github.io` under **Firebase Console → Authentication → Settings → Authorized domains**.
+
+To publish a change from PowerShell:
+
+```powershell
+Set-Location "C:\Users\manju\Downloads\StitchHub"
+git status
+git add .github/workflows/deploy-pages.yml README.md css/auth.css
+git commit -m "Configure GitHub Pages deployment"
+git push origin main
+```
+
+The first deployment starts after the push. Subsequent frontend changes should be committed and pushed to `main`; the same workflow runs automatically.
+
 ## Stage 1 delivered
 
 - Premium StitchHub design system and responsive homepage

@@ -10,7 +10,7 @@ body.auth-page { min-height: 100vh; background: #f8f1f3; }
             rgba(25, 35, 110, 0.15),
             rgba(190, 105, 175, 0.15)
         ),
-        url("../images/login pic .png");
+        url("../images/login-background.png");
 
     background-size: cover;
     background-position: left center;
