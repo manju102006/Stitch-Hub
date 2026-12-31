@@ -35,11 +35,30 @@ jobs:
           mkdir -p _site
           git ls-files -z | while IFS= read -r -d '' file; do
             case "$file" in
-              *.html|firebase-messaging-sw.js|css/*|js/*|images/*|videos/*|libs/*|admin/*|customer/*|tailor/*)
-                mkdir -p "_site/$(dirname "$file")"
-                cp "$file" "_site/$file"
+              node_modules/*|*/node_modules/*|.git/*|*/.git/*|.firebase/*|*/.firebase/*)
+                continue
                 ;;
             esac
+            name="$(basename "$file")"
+            case "$name" in
+              .env|.env.*|.dev.vars|*.pem|*.key|*.p8|*.p12|*.pfx|*.jks|*.keystore|service-account*.json|*-firebase-adminsdk-*.json|*private-key*|*private_key*|*credential*|*secret*|*.log)
+                continue
+                ;;
+            esac
+            include=false
+            if [[ "$file" != */* && "$file" == *.html ]]; then
+              include=true
+            else
+              case "$file" in
+                firebase-messaging-sw.js|css/*|js/*|images/*|videos/*|fonts/*|libs/*|admin/*|customer/*|tailor/*)
+                  include=true
+                  ;;
+              esac
+            fi
+            if [[ "$include" == true ]]; then
+              mkdir -p "_site/$(dirname "$file")"
+              cp "$file" "_site/$file"
+            fi
           done
           touch _site/.nojekyll
 
