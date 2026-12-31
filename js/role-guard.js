@@ -33,7 +33,7 @@ export function protectPortal(expectedRole) {
     if (redirectStarted) return;
     if (!user) {
       redirectStarted = true;
-      window.location.replace("/login.html");
+      window.location.replace(window.sitePath("/login.html"));
       return;
     }
 
@@ -45,20 +45,20 @@ export function protectPortal(expectedRole) {
       const profile = await getCurrentProfile(user);
       if (!profile) {
         redirectStarted = true;
-        window.location.replace("/login.html?complete=1");
+        window.location.replace(window.sitePath("/login.html?complete=1"));
         return;
       }
 
       if (isAdmin) {
         if (expectedRole !== "admin") {
           redirectStarted = true;
-          window.location.replace("/admin/dashboard.html");
+          window.location.replace(window.sitePath("/admin/dashboard.html"));
           return;
         }
       } else {
         if (profile.role === "admin") {
           redirectStarted = true;
-          window.location.replace("/login.html?error=admin-unauthorized");
+          window.location.replace(window.sitePath("/login.html?error=admin-unauthorized"));
           return;
         }
         const isStatusPage = window.location.pathname.endsWith("/tailor/status.html");
@@ -69,18 +69,18 @@ export function protectPortal(expectedRole) {
             document.dispatchEvent(new CustomEvent("portalready", { detail: profile }));
             return;
           }
-          window.location.replace(profile.role === "tailor" ? "/tailor/status.html?status=suspended" : "/login.html");
+          window.location.replace(window.sitePath(profile.role === "tailor" ? "/tailor/status.html?status=suspended" : "/login.html"));
           return;
         }
         if (profile.role !== expectedRole) {
           const route = getDefaultRoute(profile);
           if (!route) {
             redirectStarted = true;
-            window.location.replace("/login.html");
+            window.location.replace(window.sitePath("/login.html"));
             return;
           }
           redirectStarted = true;
-          window.location.replace(route);
+          window.location.replace(window.sitePath(route));
           return;
         }
       }
@@ -89,7 +89,7 @@ export function protectPortal(expectedRole) {
         const tailorSnapshot = await readAccountDocument("tailors", user.uid);
         if (!tailorSnapshot.exists()) {
           redirectStarted = true;
-          window.location.replace("/login.html?complete=1");
+          window.location.replace(window.sitePath("/login.html?complete=1"));
           return;
         }
         const status = tailorSnapshot.data().verificationStatus;
@@ -98,14 +98,14 @@ export function protectPortal(expectedRole) {
         const isTailorStatusPage = path.endsWith("/tailor/status.html");
         if (status === "pending" && !isVerificationPage) {
           redirectStarted = true;
-          window.location.replace("/tailor/verification.html");
+          window.location.replace(window.sitePath("/tailor/verification.html"));
           return;
         }
         // Approved tailors can still open the Verification page
         // to view their verification status.
         if (status === "approved" && isTailorStatusPage) {
           redirectStarted = true;
-          window.location.replace("/tailor/dashboard.html");
+          window.location.replace(window.sitePath("/tailor/dashboard.html"));
           return;
         }
         if (
@@ -114,7 +114,7 @@ export function protectPortal(expectedRole) {
         ) {
           redirectStarted = true;
           const reason = status === "rejected" ? "rejected" : "suspended";
-          window.location.replace(`/tailor/status.html?status=${reason}`);
+          window.location.replace(window.sitePath(`/tailor/status.html?status=${reason}`));
           return;
         }
         if (!["pending", "approved", "rejected"].includes(status)) {
@@ -128,7 +128,7 @@ export function protectPortal(expectedRole) {
       console.error("Portal authorization failed:", error);
       if (!redirectStarted) {
         redirectStarted = true;
-        window.location.replace("/login.html?error=portal-access");
+        window.location.replace(window.sitePath("/login.html?error=portal-access"));
       }
     }
   });

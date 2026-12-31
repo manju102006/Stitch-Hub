@@ -16,6 +16,20 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
+function scopedUrl(path) {
+  const target = new URL(path || "/", self.location.origin);
+  const scopePath = new URL(self.registration.scope).pathname.replace(/\/$/, "");
+  if (
+    target.origin === self.location.origin &&
+    scopePath &&
+    target.pathname !== scopePath &&
+    !target.pathname.startsWith(`${scopePath}/`)
+  ) {
+    target.pathname = `${scopePath}${target.pathname}`;
+  }
+  return target;
+}
+
 messaging.onBackgroundMessage((payload) => {
   if (payload.notification) return;
   const data = payload.data || {};
@@ -33,10 +47,10 @@ messaging.onBackgroundMessage((payload) => {
     }
     await self.registration.showNotification(title, {
       body: data.body || "You have a new update.",
-      icon: "/images/logo.png",
+      icon: scopedUrl("/images/logo.png").href,
       tag: notificationId || undefined,
       renotify: false,
-      data: { url: data.url || "/" },
+      data: { url: scopedUrl(data.url || "/").href },
     });
   })();
 });
@@ -44,7 +58,7 @@ messaging.onBackgroundMessage((payload) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil((async () => {
-    const target = new URL(event.notification.data?.url || "/", self.location.origin);
+    const target = scopedUrl(event.notification.data?.url || "/");
     if (target.origin !== self.location.origin) return;
     const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of windows) {

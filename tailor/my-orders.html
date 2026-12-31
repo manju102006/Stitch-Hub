@@ -1,21 +1,22 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="../js/site-path.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>My Orders — StitchHub</title>
-  <link rel="stylesheet" href="/css/variables.css">
-  <link rel="stylesheet" href="/css/reset.css">
-  <link rel="stylesheet" href="/css/components.css">
-  <link rel="stylesheet" href="/css/portal.css">
-  <link rel="stylesheet" href="/css/portal-pages.css">
-  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/portal.css">
+  <link rel="stylesheet" href="../css/portal-pages.css">
+  <link rel="stylesheet" href="../css/theme.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body data-portal-title="My Orders">
   <main class="portal-layout">
     <aside class="portal-sidebar">
-      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <a class="brand" href="../index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
       <nav class="portal-nav"></nav>
       <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
     </aside>
@@ -24,7 +25,7 @@
       <div class="portal-content">
         <div class="section-heading">
           <div><span class="eyebrow">Accepted work</span><h1>My Orders</h1><p>Manage accepted orders, quotations and stitching progress.</p></div>
-          <a class="btn btn-secondary" href="/tailor/quotations.html"><i data-lucide="file-text"></i>Manage quotations</a>
+          <a class="btn btn-secondary" href="../tailor/quotations.html"><i data-lucide="file-text"></i>Manage quotations</a>
         </div>
         <div class="tailor-page-toolbar">
           <select id="tailorBookingFilter" aria-label="Filter orders">
@@ -56,8 +57,8 @@
     </form>
   </dialog>
   <script type="module">
-    import { initPortal } from "/js/portal.js";
-    import { initTailorBookings } from "/js/booking-portals.js";
+    import { initPortal } from "../js/portal.js";
+    import { initTailorBookings } from "../js/booking-portals.js";
     initPortal("tailor");
     initTailorBookings({ mode: "orders" });
   </script>

@@ -1993,7 +1993,7 @@ $("#saveProfile").addEventListener("click", async () => {
 
   const returnTo = new URLSearchParams(location.search).get("returnTo");
   if (returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") && cloudResult.synced) {
-    window.location.assign(returnTo);
+    window.location.assign(window.sitePath(returnTo));
     return;
   }
   go("profiles");

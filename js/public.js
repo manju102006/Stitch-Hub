@@ -77,15 +77,15 @@ function attachAuthHeader() {
 
     const login = document.querySelector("#header-login");
     const signup = document.querySelector("#header-signup");
-    let dashboardUrl = "/customer/dashboard.html";
-    let notificationsUrl = "/customer/notifications.html";
+    let dashboardUrl = window.sitePath("/customer/dashboard.html");
+    let notificationsUrl = window.sitePath("/customer/notifications.html");
     let dashboardLabel = "My account";
     let canViewNotifications = false;
     try {
       const tokenResult = await user.getIdTokenResult();
       if (tokenResult.claims.admin === true && tokenResult.claims.role === "admin") {
-        dashboardUrl = "/admin/dashboard.html";
-        notificationsUrl = "/admin/notifications.html";
+        dashboardUrl = window.sitePath("/admin/dashboard.html");
+        notificationsUrl = window.sitePath("/admin/notifications.html");
         dashboardLabel = "Admin dashboard";
         canViewNotifications = true;
         startNotificationCenter(user);
@@ -94,8 +94,8 @@ function attachAuthHeader() {
         if (profileSnapshot.exists()) {
           const profile = profileSnapshot.data();
           if (profile.role === "tailor") {
-            dashboardUrl = "/tailor/dashboard.html";
-            notificationsUrl = "/tailor/notifications.html";
+            dashboardUrl = window.sitePath("/tailor/dashboard.html");
+            notificationsUrl = window.sitePath("/tailor/notifications.html");
             dashboardLabel = "Tailor dashboard";
           }
           if (profile.accountStatus === "active"
@@ -208,12 +208,12 @@ export function setupSearch() {
     const params = new URLSearchParams();
     if (service) params.set("category", service);
     if (location) params.set("location", location);
-    window.location.href = `/find-tailors.html${params.size ? `?${params}` : ""}`;
+    window.location.href = window.sitePath(`/find-tailors.html${params.size ? `?${params}` : ""}`);
   });
 }
 
 export async function setupDiscoverTailors(options = {}) {
-  const profileBasePath = options.profileBasePath || "/tailor-details.html";
+  const profileBasePath = options.profileBasePath || window.sitePath("/tailor-details.html");
   const normalizeCategory = (value) =>
     String(value || "")
       .trim()
@@ -261,7 +261,7 @@ export async function setupDiscoverTailors(options = {}) {
     if (!button || button.disabled) return;
     const user = auth?.currentUser;
     if (!user) {
-      window.location.href = `/login.html?returnTo=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`;
+      window.location.href = window.sitePath(`/login.html?returnTo=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`);
       return;
     }
     if (signedInCustomerId !== user.uid) {

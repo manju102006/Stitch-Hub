@@ -367,19 +367,19 @@ export function setupBookingPage() {
     if (!user) {
       const current = `/customer/booking.html${window.location.search}`;
       window.location.replace(
-        `/login.html?returnTo=${encodeURIComponent(current)}`,
+        window.sitePath(`/login.html?returnTo=${encodeURIComponent(current)}`),
       );
       return;
     }
     const profileSnapshot = await getDoc(doc(db, "users", user.uid));
     if (!profileSnapshot.exists()) {
-      window.location.replace("/login.html?complete=1");
+      window.location.replace(window.sitePath("/login.html?complete=1"));
       return;
     }
     const profile = profileSnapshot.data();
     if (profile.role !== "customer" || profile.accountStatus !== "active") {
       window.location.replace(
-        profile.role === "tailor" ? "/tailor/dashboard.html" : "/login.html",
+        window.sitePath(profile.role === "tailor" ? "/tailor/dashboard.html" : "/login.html"),
       );
       return;
     }
@@ -728,7 +728,7 @@ function buildMeasurementsManagerLink(dressTypeValue, labelText) {
   const params = new URLSearchParams();
   if (dressTypeValue) params.set("dressType", dressTypeValue);
   params.set("returnTo", `/customer/booking.html${window.location.search}`);
-  link.href = `/customer/measurements.html?${params.toString()}`;
+  link.href = window.sitePath(`/customer/measurements.html?${params.toString()}`);
   link.textContent = labelText;
   return link;
 }
@@ -1528,7 +1528,7 @@ async function submitBooking(event, user, tailor, profile) {
       });
     }
     showToast("Booking submitted successfully.", "success");
-    window.location.replace("/customer/dashboard.html");
+    window.location.replace(window.sitePath("/customer/dashboard.html"));
   } catch (error) {
     console.error(error);
     if (bookingSaved) {
@@ -1537,7 +1537,7 @@ async function submitBooking(event, user, tailor, profile) {
         "error",
       );
       window.setTimeout(
-        () => window.location.replace("/customer/dashboard.html"),
+        () => window.location.replace(window.sitePath("/customer/dashboard.html")),
         1400,
       );
     } else {

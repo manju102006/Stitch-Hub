@@ -38,7 +38,7 @@ export function loadCustomerProfile() {
 
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
-      window.location.replace("/login.html");
+      window.location.replace(window.sitePath("/login.html"));
       return;
     }
 

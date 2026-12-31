@@ -259,7 +259,7 @@ function ensureAssistantStylesheet() {
   const stylesheet = document.createElement("link");
   stylesheet.id = "role-assistant-styles";
   stylesheet.rel = "stylesheet";
-  stylesheet.href = "/css/role-assistant.css";
+  stylesheet.href = window.sitePath("/css/role-assistant.css");
   document.head.append(stylesheet);
 }
 

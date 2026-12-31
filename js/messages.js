@@ -79,7 +79,7 @@ async function handleAuthState(user) {
   state.unreadUnsubscribe?.();
   state.currentUser = user;
   if (!user) {
-    window.location.replace("/login.html?returnTo=/messages.html");
+    window.location.replace(window.sitePath("/login.html?returnTo=/messages.html"));
     return;
   }
 

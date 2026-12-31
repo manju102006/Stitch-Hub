@@ -1,4 +1,4 @@
-import { app, db } from "/js/firebase-config.js";
+import { app, db } from "./firebase-config.js";
 
 import {
   getAuth,
@@ -39,7 +39,7 @@ const aadhaarLastFourInput = form.elements.aadhaarLastFour;
 const specializationSelectorPromise = initSpecializationSelection({
   container: document.querySelector("#verification-specialization-options"),
   hiddenInput: form.elements.specializations,
-  requestHref: "/tailor/profile.html#custom-specialization-heading",
+  requestHref: window.sitePath("/tailor/profile.html#custom-specialization-heading"),
 });
 
 // Store selected portfolio files separately.
@@ -441,7 +441,7 @@ async function processFile(file) {
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
-    window.location.href = "/login.html";
+    window.location.href = window.sitePath("/login.html");
     return;
   }
 
@@ -455,7 +455,7 @@ onAuthStateChanged(auth, async (user) => {
     if (!userSnap.exists() || userSnap.data().role !== "tailor") {
       alert("Only registered tailor accounts can submit verification.");
 
-      window.location.href = "/index.html";
+      window.location.href = window.sitePath("/index.html");
       return;
     }
 
@@ -861,7 +861,7 @@ form.addEventListener("submit", async (event) => {
 
     alert("Your verification application has been submitted successfully!");
 
-    window.location.href = "/tailor/dashboard.html";
+    window.location.href = window.sitePath("/tailor/dashboard.html");
   } catch (error) {
     console.error("Verification submission error:", error);
 

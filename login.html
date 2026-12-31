@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="js/site-path.js"></script>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Log in — StitchHub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,12 +57,12 @@
             </div>
           </form>
         </section>
-        <p class="auth-switch" style="margin-top:24px">New to StitchHub? <a href="/signup.html">Create an account</a></p>
+        <p class="auth-switch" style="margin-top:24px">New to StitchHub? <a href="signup.html">Create an account</a></p>
       </div>
     </section>
   </main>
   <script type="module">
-    import { setupLoginForm, setupPasswordToggles } from "/js/auth.js";
+    import { setupLoginForm, setupPasswordToggles } from "js/auth.js";
     setupLoginForm(); setupPasswordToggles();
   </script>
 </body>

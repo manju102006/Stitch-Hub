@@ -42,7 +42,7 @@ function updateSaveDesignButtons() {
 async function loadDesignGallery() {
   if (requestedDesignId) {
     window.location.replace(
-      `/design-details.html?designId=${encodeURIComponent(requestedDesignId)}`,
+      window.sitePath(`/design-details.html?designId=${encodeURIComponent(requestedDesignId)}`),
     );
     return;
   }
@@ -404,7 +404,7 @@ function setupGalleryFilters(selectedCategory) {
 async function saveDesignToWishlist(button) {
   const user = auth?.currentUser;
   if (!user) {
-    window.location.href = `/login.html?returnTo=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`;
+    window.location.href = window.sitePath(`/login.html?returnTo=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`);
     return;
   }
   if (button.disabled) return;

@@ -2501,7 +2501,7 @@ function notificationCard(entry, role) {
             : type.includes("booking") ? "calendar-check"
               : type.includes("announcement") ? "megaphone"
                 : "bell";
-  const destination = notificationDestination(entry, role, window.location.origin);
+  const destination = window.sitePath(notificationDestination(entry, role, window.location.origin));
   const title = escapeHtml(entry.title || "StitchHub update");
   const description = escapeHtml(entry.message || entry.description || "");
   const readState = entry.read === true ? "Read" : "Unread";

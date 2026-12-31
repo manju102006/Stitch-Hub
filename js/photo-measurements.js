@@ -513,8 +513,8 @@ async function runMediaPipeDiagnostic() {
   const output = document.querySelector("#mediaPipeTestResults");
   output.textContent = "Running MediaPipe diagnostic tests…";
   const tests = [
-    ["Known front sample", "/libs/mediapipe/samples/pose.jpg", "front"],
-    ["Known side sample", "/libs/mediapipe/samples/pose.jpg", "side"],
+    ["Known front sample", window.sitePath("/libs/mediapipe/samples/pose.jpg"), "front"],
+    ["Known side sample", window.sitePath("/libs/mediapipe/samples/pose.jpg"), "side"],
     ["User upload", null, "front"],
     ["Camera capture", null, "front"]
   ];

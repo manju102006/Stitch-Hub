@@ -1,22 +1,23 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="../js/site-path.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Create tailoring booking — StitchHub</title>
   <link rel="stylesheet" href="../css/variables.css">
   <link rel="stylesheet" href="../css/reset.css">
   <link rel="stylesheet" href="../css/components.css">
-  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="../css/portal.css">
   <link rel="stylesheet" href="../css/public.css">
   <link rel="stylesheet" href="../css/theme.css">
-  <link rel="stylesheet" href="/css/customer-portal.css">
+  <link rel="stylesheet" href="../css/customer-portal.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body class="booking-page">
   <main class="portal-layout">
     <aside class="portal-sidebar">
-      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <a class="brand" href="../index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
       <nav class="portal-nav">
         <a href="./dashboard.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
         <a href="./find-tailors.html"><i data-lucide="search"></i>Find Tailors</a>
@@ -35,7 +36,7 @@
       <div class="portal-content">
         <div class="section-heading">
           <div><span class="eyebrow">Tailoring request</span><h1>Request a custom garment</h1></div>
-          <a class="btn btn-secondary" href="/customer/find-tailors.html">Change tailor</a>
+          <a class="btn btn-secondary" href="../customer/find-tailors.html">Change tailor</a>
         </div>
        <article class="portal-panel" id="selected-tailor"
   style="margin-bottom:18px">
@@ -64,7 +65,7 @@
         <article class="portal-panel booking-customer-profile" id="bookingCustomerProfile" style="margin-bottom:18px" hidden>
           <div class="booking-customer-profile-heading">
             <div><span class="eyebrow">Order contact details</span><h2>Customer profile details</h2></div>
-            <a class="btn btn-secondary" href="/customer/profile.html">Update profile</a>
+            <a class="btn btn-secondary" href="../customer/profile.html">Update profile</a>
           </div>
           <p>These details from your profile will be included with this booking and shared with the selected tailor.</p>
           <dl class="booking-details" id="bookingCustomerProfileDetails"></dl>
@@ -92,7 +93,7 @@
                 <label for="measurementProfile">Measurement profile *</label>
                 <select id="measurementProfile" name="measurementProfile" required><option value="">Select saved measurements</option></select>
                 <div id="measurementSelectionHelp" style="font-size:.82rem;color:var(--muted)">
-                  <a href="/customer/measurements.html" id="createMeasurementLink">Create a measurement profile</a>
+                  <a href="../customer/measurements.html" id="createMeasurementLink">Create a measurement profile</a>
                 </div>
                 <div id="measurementPreview" class="measurement-preview" hidden></div>
               </div>
@@ -170,6 +171,6 @@
       </div>
     </section>
   </main>
-  <script type="module">import { initPortal } from "/js/portal.js"; import { setupBookingPage } from "/js/booking.js"; initPortal("customer"); setupBookingPage();</script>
+  <script type="module">import { initPortal } from "../js/portal.js"; import { setupBookingPage } from "../js/booking.js"; initPortal("customer"); setupBookingPage();</script>
 </body>
 </html>

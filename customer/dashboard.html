@@ -1,20 +1,21 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="../js/site-path.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Customer Dashboard — StitchHub</title>
-  <link rel="stylesheet" href="/css/variables.css">
-  <link rel="stylesheet" href="/css/reset.css">
-  <link rel="stylesheet" href="/css/components.css">
-  <link rel="stylesheet" href="/css/portal.css">
-  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/portal.css">
+  <link rel="stylesheet" href="../css/theme.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body class="customer-portal" data-portal-title="Dashboard">
   <main class="portal-layout">
     <aside class="portal-sidebar">
-      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <a class="brand" href="../index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
       <nav class="portal-nav"></nav>
       <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Sign out</button></div>
     </aside>
@@ -32,10 +33,10 @@
               <div class="portal-profile-copy"><strong data-profile-name>Loading...</strong><small data-profile-email>Loading...</small></div>
             </button>
             <div class="portal-profile-dropdown" id="customer-profile-dropdown">
-              <a href="/customer/profile.html"><i data-lucide="user-round"></i>My Profile</a>
-              <a href="/customer/measurements.html"><i data-lucide="ruler"></i>My Measurements</a>
-              <a href="/customer/payments.html"><i data-lucide="receipt"></i>Payments</a>
-              <a href="/customer/notifications.html"><i data-lucide="bell"></i>Notifications</a>
+              <a href="../customer/profile.html"><i data-lucide="user-round"></i>My Profile</a>
+              <a href="../customer/measurements.html"><i data-lucide="ruler"></i>My Measurements</a>
+              <a href="../customer/payments.html"><i data-lucide="receipt"></i>Payments</a>
+              <a href="../customer/notifications.html"><i data-lucide="bell"></i>Notifications</a>
               <button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Sign out</button>
             </div>
           </div>
@@ -76,16 +77,16 @@
             <div><span class="eyebrow">Quick actions</span><h2>Get started</h2></div>
           </div>
           <div class="form-grid" style="gap:16px">
-            <a class="btn btn-primary btn-block" href="/customer/find-tailors.html"><i data-lucide="search"></i> Find a tailor</a>
-            <a class="btn btn-secondary btn-block" href="/customer/measurements.html"><i data-lucide="ruler"></i> My measurements</a>
-            <a class="btn btn-secondary btn-block" href="/customer/designs.html"><i data-lucide="palette"></i> My designs</a>
-            <a class="btn btn-secondary btn-block" href="/customer/payments.html"><i data-lucide="receipt"></i> Payments</a>
+            <a class="btn btn-primary btn-block" href="../customer/find-tailors.html"><i data-lucide="search"></i> Find a tailor</a>
+            <a class="btn btn-secondary btn-block" href="../customer/measurements.html"><i data-lucide="ruler"></i> My measurements</a>
+            <a class="btn btn-secondary btn-block" href="../customer/designs.html"><i data-lucide="palette"></i> My designs</a>
+            <a class="btn btn-secondary btn-block" href="../customer/payments.html"><i data-lucide="receipt"></i> Payments</a>
           </div>
         </section>
         <section class="portal-panel" aria-label="Recent bookings">
           <div class="section-heading">
             <div><span class="eyebrow">Latest activity</span><h2>Recent bookings</h2></div>
-            <a class="btn btn-secondary btn-sm" href="/customer/bookings.html">View all bookings</a>
+            <a class="btn btn-secondary btn-sm" href="../customer/bookings.html">View all bookings</a>
           </div>
           <div id="customer-bookings" class="booking-grid"><div class="skeleton" style="height:170px"></div></div>
         </section>
@@ -93,9 +94,9 @@
     </section>
   </main>
   <script type="module">
-    import { initPortal } from "/js/portal.js";
-    import { initCustomerBookings } from "/js/booking-portals.js";
-    import { initMessageUnreadBadge } from "/js/messages.js";
+    import { initPortal } from "../js/portal.js";
+    import { initCustomerBookings } from "../js/booking-portals.js";
+    import { initMessageUnreadBadge } from "../js/messages.js";
     initPortal("customer");
     initCustomerBookings({ limit: 5 });
     initMessageUnreadBadge();

@@ -2,15 +2,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="../js/site-path.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tailor Verification - StitchHub</title>
 
-  <link rel="stylesheet" href="/css/variables.css">
-  <link rel="stylesheet" href="/css/reset.css">
-  <link rel="stylesheet" href="/css/components.css">
-  <link rel="stylesheet" href="/css/portal.css">
-  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/portal.css">
+  <link rel="stylesheet" href="../css/theme.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 
   <style>
@@ -379,16 +380,16 @@
 <main class="portal-layout">
 
   <aside class="portal-sidebar">
-    <a class="brand" href="/index.html">
+    <a class="brand" href="../index.html">
       <span class="brand-mark"><i data-lucide="scissors"></i></span>
       <span>StitchHub</span>
     </a>
 
     <nav class="portal-nav">
-      <a href="/tailor/dashboard.html">
+      <a href="../tailor/dashboard.html">
         <i data-lucide="layout-dashboard"></i> Dashboard
       </a>
-      <a class="active" href="/tailor/verification.html">
+      <a class="active" href="../tailor/verification.html">
         <i data-lucide="badge-check"></i> Verification
       </a>
     </nav>
@@ -724,9 +725,9 @@
   </section>
 </main>
 
-<script type="module" src="/js/verification.js"></script>
+<script type="module" src="../js/verification.js"></script>
 <script type="module">
-  import { initPortal } from "/js/portal.js";
+  import { initPortal } from "../js/portal.js";
   initPortal("tailor");
 </script>
 </body>

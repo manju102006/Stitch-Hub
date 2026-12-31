@@ -1,28 +1,29 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="../js/site-path.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Order Details — StitchHub</title>
-  <link rel="stylesheet" href="/css/variables.css">
-  <link rel="stylesheet" href="/css/reset.css">
-  <link rel="stylesheet" href="/css/components.css">
-  <link rel="stylesheet" href="/css/portal.css">
-  <link rel="stylesheet" href="/css/portal-pages.css">
-  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/portal.css">
+  <link rel="stylesheet" href="../css/portal-pages.css">
+  <link rel="stylesheet" href="../css/theme.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body data-portal-title="Order Details">
   <main class="portal-layout">
     <aside class="portal-sidebar">
-      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <a class="brand" href="../index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
       <nav class="portal-nav"></nav>
       <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
     </aside>
     <section class="portal-main">
       <header class="portal-topbar"></header>
       <div class="portal-content">
-        <a class="btn btn-secondary" href="/tailor/my-orders.html"><i data-lucide="arrow-left"></i>Back to My Orders</a>
+        <a class="btn btn-secondary" href="../tailor/my-orders.html"><i data-lucide="arrow-left"></i>Back to My Orders</a>
         <div class="section-heading">
           <div><span class="eyebrow">Individual order</span><h1>Order Details</h1><p>Customer information, requirements, measurements, quotation and progress.</p></div>
         </div>
@@ -31,8 +32,8 @@
     </section>
   </main>
   <script type="module">
-    import { initPortal } from "/js/portal.js";
-    import { initTailorBookings } from "/js/booking-portals.js";
+    import { initPortal } from "../js/portal.js";
+    import { initTailorBookings } from "../js/booking-portals.js";
     const bookingId = new URLSearchParams(location.search).get("id");
     initPortal("tailor");
     initTailorBookings({ mode: "details", bookingId });

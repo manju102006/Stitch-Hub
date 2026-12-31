@@ -3,8 +3,8 @@ const visionVersion = "0.10.32";
 const mediaPipeSources = [
   {
     name: "local",
-    bundleUrl: "/libs/mediapipe/vision_bundle.mjs",
-    wasmUrl: "/libs/mediapipe/wasm"
+    bundleUrl: window.sitePath("/libs/mediapipe/vision_bundle.mjs"),
+    wasmUrl: window.sitePath("/libs/mediapipe/wasm")
   },
   {
     name: "jsDelivr",
@@ -20,11 +20,11 @@ const mediaPipeSources = [
 
 const poseModelUrls = {
   full: [
-    "/libs/mediapipe/models/pose_landmarker_full.task",
+    window.sitePath("/libs/mediapipe/models/pose_landmarker_full.task"),
     "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task"
   ],
   lite: [
-    "/libs/mediapipe/models/pose_landmarker_lite.task",
+    window.sitePath("/libs/mediapipe/models/pose_landmarker_lite.task"),
     "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task"
   ]
 };

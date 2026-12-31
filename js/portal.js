@@ -532,7 +532,7 @@ function setupNotificationDropdown(role) {
       item.className = `portal-notification-preview${notification.read === true ? "" : " is-unread"}`;
       const link = document.createElement("a");
       link.className = "portal-notification-preview-link";
-      link.href = notificationDestination(notification, role, window.location.origin);
+      link.href = window.sitePath(notificationDestination(notification, role, window.location.origin));
       const heading = document.createElement("span");
       heading.className = "portal-notification-preview-heading";
       const title = document.createElement("strong");
@@ -597,7 +597,7 @@ function ensurePortalStylesheet(role) {
   if (document.querySelector(`link[href="${href}"]`)) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = href;
+  link.href = window.sitePath(href);
   document.head.append(link);
 }
 
@@ -713,7 +713,7 @@ export function addPortalLinks(role) {
       section.append(label);
       group.links.forEach(({ href, label: linkLabel, icon }) => {
         const link = document.createElement("a");
-        link.href = href;
+        link.href = window.sitePath(href);
         link.innerHTML = `<i data-lucide="${icon}" aria-hidden="true"></i><span>${linkLabel}</span>`;
         section.append(link);
       });
@@ -760,18 +760,18 @@ export function addPortalLinks(role) {
       [...nav.querySelectorAll("a")].map((link) => new URL(link.href, location.href).pathname + new URL(link.href, location.href).hash)
     );
     links.forEach(({ href, label, icon }) => {
-      const target = new URL(href, location.origin);
+      const target = new URL(window.sitePath(href), location.origin);
       const key = target.pathname + target.hash;
       if (existingHrefs.has(key)) return;
       const link = document.createElement("a");
-      link.href = href;
+      link.href = window.sitePath(href);
       link.innerHTML = `<i data-lucide="${icon}" aria-hidden="true"></i>${label}`;
       nav.append(link);
       existingHrefs.add(key);
     });
   }
 
-  const currentPath = location.pathname;
+  const currentPath = location.pathname.slice((window.siteBasePath || "").length) || "/";
   const activePath = currentPath === "/customer/tailor-details.html"
     || currentPath === "/customer/booking.html"
       ? "/customer/find-tailors.html"

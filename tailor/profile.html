@@ -1,26 +1,27 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="../js/site-path.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>My profile — StitchHub</title>
-  <link rel="stylesheet" href="/css/variables.css">
-  <link rel="stylesheet" href="/css/reset.css">
-  <link rel="stylesheet" href="/css/components.css">
-  <link rel="stylesheet" href="/css/portal.css">
-  <link rel="stylesheet" href="/css/theme.css">
-  <link rel="stylesheet" href="/css/profile-design-system.css">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/portal.css">
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/profile-design-system.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
   <main class="portal-layout">
     <aside class="portal-sidebar">
-      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <a class="brand" href="../index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
       <nav class="portal-nav">
-        <a href="/tailor/dashboard.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
-        <a class="active" href="/tailor/profile.html"><i data-lucide="user-round"></i>View Profile</a>
-        <a href="/tailor/verification.html"><i data-lucide="badge-check"></i>Verification</a>
-        <a href="/index.html"><i data-lucide="house"></i>Public website</a>
+        <a href="../tailor/dashboard.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+        <a class="active" href="../tailor/profile.html"><i data-lucide="user-round"></i>View Profile</a>
+        <a href="../tailor/verification.html"><i data-lucide="badge-check"></i>Verification</a>
+        <a href="../index.html"><i data-lucide="house"></i>Public website</a>
       </nav>
       <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
     </aside>
@@ -35,7 +36,7 @@
           <div><span class="eyebrow">Your tailor account</span><h1>My Profile</h1></div>
           <div class="profile-heading-actions">
             <button class="btn btn-primary" type="button" data-edit-profile hidden><i data-lucide="pencil"></i>Edit Profile</button>
-            <a class="btn btn-secondary" href="/tailor/dashboard.html"><i data-lucide="arrow-left"></i>Dashboard</a>
+            <a class="btn btn-secondary" href="../tailor/dashboard.html"><i data-lucide="arrow-left"></i>Dashboard</a>
           </div>
         </div>
         <div id="verification-profile" class="tailor-profile-content">
@@ -265,10 +266,10 @@
     </section>
   </main>
   <script type="module">
-    import { initPortal } from "/js/portal.js";
-    import { loadTailorVerificationProfile } from "/js/tailor-profile.js";
-    import { initSpecializationRequest } from "/js/specialization-requests.js";
-    import { initTailorBankDetails } from "/js/tailor-bank-details.js";
+    import { initPortal } from "../js/portal.js";
+    import { loadTailorVerificationProfile } from "../js/tailor-profile.js";
+    import { initSpecializationRequest } from "../js/specialization-requests.js";
+    import { initTailorBankDetails } from "../js/tailor-bank-details.js";
     initPortal("tailor");
     loadTailorVerificationProfile();
     initSpecializationRequest();

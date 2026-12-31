@@ -1,25 +1,26 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="js/site-path.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Messages — StitchHub</title>
-  <link rel="stylesheet" href="/css/variables.css">
-  <link rel="stylesheet" href="/css/reset.css">
-  <link rel="stylesheet" href="/css/components.css">
-  <link rel="stylesheet" href="/css/portal.css">
-  <link rel="stylesheet" href="/css/theme.css">
-  <link rel="stylesheet" href="/css/messages.css">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/portal.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/messages.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
   <main class="portal-layout">
     <aside class="portal-sidebar">
-      <a class="brand" href="/index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
+      <a class="brand" href="index.html"><span class="brand-mark"><i data-lucide="scissors"></i></span><span>StitchHub</span></a>
       <nav class="portal-nav">
-        <a data-dashboard-link href="/customer/dashboard.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
-        <a class="active" href="/messages.html"><i data-lucide="message-circle"></i><span data-role-label>Messages</span><span class="message-unread-badge" data-message-unread hidden>0</span></a>
-        <a href="/index.html"><i data-lucide="house"></i>Public website</a>
+        <a data-dashboard-link href="customer/dashboard.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+        <a class="active" href="messages.html"><i data-lucide="message-circle"></i><span data-role-label>Messages</span><span class="message-unread-badge" data-message-unread hidden>0</span></a>
+        <a href="index.html"><i data-lucide="house"></i>Public website</a>
       </nav>
       <div class="portal-sidebar-bottom"><button class="btn btn-secondary btn-block" data-messages-logout type="button"><i data-lucide="log-out"></i>Log out</button></div>
     </aside>
@@ -65,7 +66,7 @@
     </section>
   </main>
   <script type="module">
-    import { initMessagesPage } from "/js/messages.js";
+    import { initMessagesPage } from "js/messages.js";
     initMessagesPage();
   </script>
 </body>

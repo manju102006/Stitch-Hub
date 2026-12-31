@@ -72,8 +72,8 @@ function validateConfiguration() {
 
 async function getRegistration() {
   const registration = await navigator.serviceWorker.register(
-    "/firebase-messaging-sw.js",
-    { scope: "/" },
+    window.sitePath("/firebase-messaging-sw.js"),
+    { scope: window.sitePath("/") },
   );
   await navigator.serviceWorker.ready;
   return registration;
@@ -110,10 +110,10 @@ function startForegroundListener(user) {
     const title = data.title || "StitchHub";
     const options = {
       body: data.body || "You have a new update.",
-      icon: "/images/logo.png",
+      icon: window.sitePath("/images/logo.png"),
       tag: data.notificationId || undefined,
       renotify: false,
-      data: { url: data.url || "/" },
+      data: { url: window.sitePath(data.url || "/") },
     };
     try {
       const registration = serviceWorkerRegistration || await getRegistration();

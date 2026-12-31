@@ -266,7 +266,7 @@ export function setupMeasurementManager() {
   }
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
-      window.location.replace("/login.html");
+      window.location.replace(window.sitePath("/login.html"));
       return;
     }
     currentUser = user;

@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="en">
     <head>
+  <script src="js/site-path.js"></script>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Tailor profile — StitchHub</title>
-        <link rel="stylesheet" href="/css/variables.css">
-        <link rel="stylesheet" href="/css/reset.css">
-        <link rel="stylesheet" href="/css/components.css">
-        <link rel="stylesheet" href="/css/public.css">
-        <link rel="stylesheet" href="/css/public-pages.css">
-        <link rel="stylesheet" href="/css/theme.css">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/reset.css">
+        <link rel="stylesheet" href="css/components.css">
+        <link rel="stylesheet" href="css/public.css">
+        <link rel="stylesheet" href="css/public-pages.css">
+        <link rel="stylesheet" href="css/theme.css">
         <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
     </head>
 <body>
@@ -29,9 +30,9 @@
     </footer>
 <script type="module">
 
-import "/js/public-pages.js";
+import "js/public-pages.js";
 
-import { auth, db, isFirebaseConfigured } from "/js/firebase-config.js";
+import { auth, db, isFirebaseConfigured } from "js/firebase-config.js";
 
 import {
   doc,
@@ -49,12 +50,12 @@ import {
   imageFallback,
   escapeHtml,
   attachImageFallback
-} from "/js/utils.js";
-import { loadTailorProfilePhoto } from "/js/public.js";
+} from "js/utils.js";
+import { loadTailorProfilePhoto } from "js/public.js";
 import {
   loadApprovedSpecializations,
   resolveSpecializationNames
-} from "/js/specialization-selection.js";
+} from "js/specialization-selection.js";
 
 const id = new URLSearchParams(location.search).get("id");
 
@@ -263,12 +264,12 @@ if (!isFirebaseConfigured || !id) {
             `/customer/booking.html?tailorId=${encodeURIComponent(id)}`;
 
           bookingButton.href =
-            `/login.html?returnTo=${encodeURIComponent(returnTo)}`;
+            window.sitePath(`/login.html?returnTo=${encodeURIComponent(returnTo)}`);
 
           bookingButton.innerHTML =
             '<i data-lucide="calendar-plus"></i> Book Tailor';
           chatButton.href =
-            `/login.html?returnTo=${encodeURIComponent(`/messages.html?tailorId=${id}`)}`;
+            window.sitePath(`/login.html?returnTo=${encodeURIComponent(`/messages.html?tailorId=${id}`)}`);
           chatButton.hidden = false;
           chatButton.innerHTML =
             '<i data-lucide="message-circle"></i> Chat with tailor';
@@ -282,7 +283,7 @@ if (!isFirebaseConfigured || !id) {
             await getDoc(doc(db, "users", user.uid));
 
           if (!userSnapshot.exists()) {
-            bookingButton.href = "/login.html";
+            bookingButton.href = "login.html";
             bookingButton.textContent = "Complete your profile";
             return;
           }
@@ -293,12 +294,12 @@ if (!isFirebaseConfigured || !id) {
               profile.accountStatus === "active") {
 
             bookingButton.href =
-              `/customer/booking.html?tailorId=${encodeURIComponent(id)}`;
+              window.sitePath(`/customer/booking.html?tailorId=${encodeURIComponent(id)}`);
 
             bookingButton.innerHTML =
               '<i data-lucide="calendar-plus"></i> Book Tailor';
             chatButton.href =
-              `/messages.html?tailorId=${encodeURIComponent(id)}`;
+              window.sitePath(`/messages.html?tailorId=${encodeURIComponent(id)}`);
             chatButton.hidden = false;
             chatButton.innerHTML =
               '<i data-lucide="message-circle"></i> Chat with tailor';
@@ -306,13 +307,13 @@ if (!isFirebaseConfigured || !id) {
           } else {
             const tokenResult = await user.getIdTokenResult();
             if (tokenResult.claims.admin === true && tokenResult.claims.role === "admin") {
-              bookingButton.href = "/admin/dashboard.html";
+              bookingButton.href = "admin/dashboard.html";
               bookingButton.textContent = "Open admin dashboard";
             } else if (profile.role === "tailor") {
-              bookingButton.href = "/tailor/dashboard.html";
+              bookingButton.href = "tailor/dashboard.html";
               bookingButton.textContent = "Open tailor dashboard";
             } else {
-              bookingButton.href = "/login.html";
+              bookingButton.href = "login.html";
               bookingButton.textContent = "Customer account required";
             }
             chatButton.hidden = true;

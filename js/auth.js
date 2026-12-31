@@ -118,7 +118,7 @@ async function routeAuthenticatedUser(user) {
 
   const profile = userSnapshot.data();
   if (isAdmin) {
-    window.location.replace("/admin/dashboard.html");
+    window.location.replace(window.sitePath("/admin/dashboard.html"));
     return;
   }
   if (profile.role === "admin") {
@@ -135,9 +135,9 @@ async function routeAuthenticatedUser(user) {
     );
 
     if (returnTo && returnTo.startsWith("/customer/booking.html")) {
-      window.location.replace(returnTo);
+      window.location.replace(window.sitePath(returnTo));
     } else {
-      window.location.replace("/customer/dashboard.html");
+      window.location.replace(window.sitePath("/customer/dashboard.html"));
     }
 
     return;
@@ -154,12 +154,12 @@ async function routeAuthenticatedUser(user) {
   }
 
   const status = tailorSnapshot.data().verificationStatus;
-  if (status === "pending") window.location.replace("/tailor/verification.html");
-  else if (status === "approved") window.location.replace("/tailor/dashboard.html");
+  if (status === "pending") window.location.replace(window.sitePath("/tailor/verification.html"));
+  else if (status === "approved") window.location.replace(window.sitePath("/tailor/dashboard.html"));
   else if (status === "rejected") {
-    window.location.replace("/tailor/verification.html");
+    window.location.replace(window.sitePath("/tailor/verification.html"));
   } else if (profile.accountStatus === "suspended") {
-    window.location.replace("/tailor/status.html");
+    window.location.replace(window.sitePath("/tailor/status.html"));
   } else {
     showToast("Your tailor verification status is invalid. Contact StitchHub support.", "error");
   }
@@ -175,7 +175,7 @@ export function setupSignupForm() {
     const roleQuery = userSnapshot.exists()
       ? ""
       : `?googleRole=${encodeURIComponent(role)}`;
-    window.location.replace(`/login.html${roleQuery}`);
+    window.location.replace(window.sitePath(`/login.html${roleQuery}`));
   }, {
     requireTerms: true,
   });
@@ -258,7 +258,7 @@ export function setupSignupForm() {
         });
       }
 
-      window.location.replace(role === "tailor" ? "/tailor/verification.html" : "/customer/dashboard.html");
+      window.location.replace(window.sitePath(role === "tailor" ? "/tailor/verification.html" : "/customer/dashboard.html"));
     } catch (error) {
       const message = accountCreated
         ? `Your authentication account was created, but its Firestore profile could not be saved. Sign in again to complete your profile. ${authErrorMessage(error)}`
@@ -514,7 +514,7 @@ export async function logout() {
     console.warn("Browser push token cleanup failed during sign out:", error);
   }
   await signOut(auth);
-  window.location.replace("/login.html");
+  window.location.replace(window.sitePath("/login.html"));
 }
 
 function fieldValue(form, name) {

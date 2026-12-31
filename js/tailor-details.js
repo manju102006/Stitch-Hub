@@ -148,9 +148,9 @@ function bindAccountActions({ bookingButton, chatButton, tailorId, bookingBasePa
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
       const returnTo = `${bookingBasePath}?tailorId=${encodeURIComponent(tailorId)}`;
-      bookingButton.href = `/login.html?returnTo=${encodeURIComponent(returnTo)}`;
+      bookingButton.href = window.sitePath(`/login.html?returnTo=${encodeURIComponent(returnTo)}`);
       bookingButton.innerHTML = '<i data-lucide="calendar-plus"></i>Book Tailor';
-      chatButton.href = `/login.html?returnTo=${encodeURIComponent(`/messages.html?tailorId=${tailorId}`)}`;
+      chatButton.href = window.sitePath(`/login.html?returnTo=${encodeURIComponent(`/messages.html?tailorId=${tailorId}`)}`);
       chatButton.hidden = false;
       chatButton.innerHTML = '<i data-lucide="message-circle"></i>Chat with tailor';
       if (window.lucide) window.lucide.createIcons();
@@ -160,27 +160,27 @@ function bindAccountActions({ bookingButton, chatButton, tailorId, bookingBasePa
     try {
       const profileSnapshot = await getDoc(doc(db, "users", user.uid));
       if (!profileSnapshot.exists()) {
-        bookingButton.href = "/login.html";
+        bookingButton.href = window.sitePath("/login.html");
         bookingButton.textContent = "Complete your profile";
         return;
       }
       const profile = profileSnapshot.data();
       if (profile.role === "customer" && profile.accountStatus === "active") {
-        bookingButton.href = `${bookingBasePath}?tailorId=${encodeURIComponent(tailorId)}`;
+        bookingButton.href = window.sitePath(`${bookingBasePath}?tailorId=${encodeURIComponent(tailorId)}`);
         bookingButton.innerHTML = '<i data-lucide="calendar-plus"></i>Book Tailor';
-        chatButton.href = `/messages.html?tailorId=${encodeURIComponent(tailorId)}`;
+        chatButton.href = window.sitePath(`/messages.html?tailorId=${encodeURIComponent(tailorId)}`);
         chatButton.hidden = false;
         chatButton.innerHTML = '<i data-lucide="message-circle"></i>Chat with tailor';
       } else {
         const tokenResult = await user.getIdTokenResult();
         if (tokenResult.claims.admin === true && tokenResult.claims.role === "admin") {
-          bookingButton.href = "/admin/dashboard.html";
+          bookingButton.href = window.sitePath("/admin/dashboard.html");
           bookingButton.textContent = "Open admin dashboard";
         } else if (profile.role === "tailor") {
-          bookingButton.href = "/tailor/dashboard.html";
+          bookingButton.href = window.sitePath("/tailor/dashboard.html");
           bookingButton.textContent = "Open tailor dashboard";
         } else {
-          bookingButton.href = "/login.html";
+          bookingButton.href = window.sitePath("/login.html");
           bookingButton.textContent = "Customer account required";
         }
         chatButton.hidden = true;

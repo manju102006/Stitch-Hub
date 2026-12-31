@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="js/site-path.js"></script>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Create account — StitchHub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,7 +48,7 @@
             <div class="field"><label for="signup-business-state">Business state</label><input id="signup-business-state" name="businessState"></div>
             <div class="field"><label for="signup-business-pincode">Business PIN code</label><input id="signup-business-pincode" name="businessPincode"></div>
           </div>
-          <label style="font-size:.82rem"><input type="checkbox" required> I agree to the <a href="/terms-and-conditions.html" style="color:var(--plum);font-weight:800">Terms</a> and <a href="/privacy-policy.html" style="color:var(--plum);font-weight:800">Privacy Policy</a>.</label>
+          <label style="font-size:.82rem"><input type="checkbox" required> I agree to the <a href="terms-and-conditions.html" style="color:var(--plum);font-weight:800">Terms</a> and <a href="privacy-policy.html" style="color:var(--plum);font-weight:800">Privacy Policy</a>.</label>
           <button class="btn btn-primary btn-block" type="submit">Create account <i data-lucide="arrow-right"></i></button>
           
         </form>
@@ -56,13 +57,13 @@
           <span class="google-mark" aria-hidden="true">G</span>
           Continue with Google
         </button>
-        <p class="auth-switch" style="margin-top:20px">Already have an account? <a href="/login.html">Log in</a></p>
+        <p class="auth-switch" style="margin-top:20px">Already have an account? <a href="login.html">Log in</a></p>
       </div>
     
     </section>
   </main>
   <script type="module">
-    import { setupSignupForm, setupPasswordToggles } from "/js/auth.js";
+    import { setupSignupForm, setupPasswordToggles } from "js/auth.js";
     const params = new URLSearchParams(location.search);
     if (params.get("role") === "tailor") document.querySelector("#role-tailor").checked = true;
     setupSignupForm(); setupPasswordToggles();
